@@ -9,4 +9,5 @@ mod documents;
 mod profile;
 mod projects;
 mod settings;
+mod skills;
 mod storage;

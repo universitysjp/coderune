@@ -6,6 +6,7 @@ mod forms;
 mod preferences;
 mod screens;
 mod shell;
+mod skills;
 mod terminal;
 mod update_install;
 mod updates;
@@ -76,6 +77,11 @@ fn main() {
             ("settings-appearance", app::scenes::scene_appearance),
             ("settings-notifications", app::scenes::scene_notifications),
             ("settings-projects", app::scenes::scene_settings_projects),
+            ("settings-skills", app::scenes::scene_settings_skills),
+            (
+                "settings-skills-installed",
+                app::scenes::scene_settings_skills_installed,
+            ),
             ("top-bar", app::scenes::scene_top_bar),
             ("top-bar-settings", app::scenes::scene_top_bar_settings),
             ("settings-agents", app::scenes::scene_settings_agents),

@@ -17,6 +17,7 @@ pub fn poll(s: &mut CoderuneApp, t: f64, tx: &mut Tx) -> bool {
         s.applied_fonts = Some(families);
     }
     let update_changed = s.updates.poll(tx);
+    let skill_changed = s.poll_skill_install(tx);
     let detection_changed = s.agent_detection.poll(tx);
     let chat_changed = s.poll_chats(tx);
     if detection_changed && matches!(s.agent_detection.check, Check::Finished) {
@@ -36,7 +37,7 @@ pub fn poll(s: &mut CoderuneApp, t: f64, tx: &mut Tx) -> bool {
             false
         }
     };
-    update_changed || detection_changed || avatar_changed || chat_changed
+    update_changed || skill_changed || detection_changed || avatar_changed || chat_changed
 }
 
 pub fn view(s: &CoderuneApp, cx: &mut Cx<CoderuneApp>) -> El {

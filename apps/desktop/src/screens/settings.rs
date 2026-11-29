@@ -23,6 +23,7 @@ pub(crate) fn page(
         SettingsSection::Appearance => appearance(s, k, &mut menus),
         SettingsSection::Notifications => notifications(s, k),
         SettingsSection::Providers => super::coding_agents::coding_agents(s, k),
+        SettingsSection::Skills => super::skills::skills(s, k),
         SettingsSection::Projects => projects(s, k),
         SettingsSection::Shortcuts => shortcuts(k),
     };

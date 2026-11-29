@@ -11,6 +11,7 @@ pub(crate) mod onboarding;
 pub(crate) mod profile;
 pub(crate) mod projects;
 pub(crate) mod settings;
+pub(crate) mod skills;
 pub(crate) mod subagents;
 
 pub(crate) use avatars::{avatar_gallery, register_gallery};

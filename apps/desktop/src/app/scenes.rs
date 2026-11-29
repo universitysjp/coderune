@@ -110,6 +110,34 @@ pub fn scene_settings_projects(s: &mut CoderuneApp) {
     s.select_settings(SettingsSection::Projects);
 }
 
+pub fn scene_settings_skills(s: &mut CoderuneApp) {
+    seed_demo(s);
+    s.select_settings(SettingsSection::Skills);
+}
+
+/// The Skills page with one installed example so the agent toggles render.
+pub fn scene_settings_skills_installed(s: &mut CoderuneApp) {
+    scene_settings_skills(s);
+    if let Some(workspace) = s.workspace.as_mut() {
+        workspace.skills.push(coderune_domain::InstalledSkill {
+            id: "mattpocock/tdd".into(),
+            collection: "mattpocock".into(),
+            name: "tdd".into(),
+            slug: "tdd".into(),
+            description: "Red, green, refactor with tight feedback loops.".into(),
+            source: "mattpocock/skills".into(),
+            source_ref: None,
+            commit: Some("0123456789abcdef".into()),
+            license: Some("MIT (LICENSE)".into()),
+            content_hash: "hash".into(),
+            path: "mattpocock/tdd".into(),
+            enabled_agents: vec!["claude-code".into(), "opencode".into()],
+            installed_at: coderune_domain::now_iso(),
+            updated_at: coderune_domain::now_iso(),
+        });
+    }
+}
+
 /// The top-bar layout, reached from Preferences › Window layout.
 pub fn scene_top_bar(s: &mut CoderuneApp) {
     seed_demo(s);

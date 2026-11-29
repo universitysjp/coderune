@@ -120,17 +120,19 @@ pub(crate) enum SettingsSection {
     Appearance,
     Notifications,
     Providers,
+    Skills,
     Projects,
     Shortcuts,
 }
 
 impl SettingsSection {
     /// The rail's destinations, in order.
-    pub(crate) const ALL: [Self; 6] = [
+    pub(crate) const ALL: [Self; 7] = [
         Self::Preferences,
         Self::Appearance,
         Self::Notifications,
         Self::Providers,
+        Self::Skills,
         Self::Projects,
         Self::Shortcuts,
     ];
@@ -141,6 +143,7 @@ impl SettingsSection {
             Self::Appearance => "Appearance",
             Self::Notifications => "Notifications",
             Self::Providers => "Providers",
+            Self::Skills => "Skills",
             Self::Projects => "Projects",
             Self::Shortcuts => "Shortcuts",
         }
@@ -153,6 +156,9 @@ impl SettingsSection {
             Self::Appearance => "The colour scheme and the faces for text and code.",
             Self::Notifications => "What Coderune tells you while agents work.",
             Self::Providers => "The coding agents this app can run, and how they connect.",
+            Self::Skills => {
+                "Agent skills stored by Coderune and the coding agents that may use them."
+            }
             Self::Projects => "The folders Coderune keeps context and chats for.",
             Self::Shortcuts => "Every destination and window command, with its keys.",
         }
@@ -164,6 +170,7 @@ impl SettingsSection {
             Self::Appearance => &icons::APPEARANCE,
             Self::Notifications => &icons::NOTIFICATIONS,
             Self::Providers => &icons::PROVIDERS,
+            Self::Skills => &icons::CUBE,
             Self::Projects => &icons::FOLDER,
             Self::Shortcuts => &icons::KEYBOARD_OUTLINE,
         }
@@ -176,6 +183,7 @@ impl SettingsSection {
             Self::Appearance => "appearance",
             Self::Notifications => "notifications",
             Self::Providers => "providers",
+            Self::Skills => "skills",
             Self::Projects => "projects",
             Self::Shortcuts => "shortcuts",
         }
@@ -309,6 +317,9 @@ pub struct CoderuneApp {
     preferences: Preferences,
     pub(crate) agent_detection: AgentDetection,
     pub(crate) updates: Updates,
+    /// The pasted `npx skills add` command, and the install running off-thread.
+    pub(crate) skill_command: TextEdit,
+    pub(crate) skill_install: crate::skills::SkillInstall,
     /// Chats on disk and the tabs open in this window.
     pub(crate) chats: Chats,
     pub(crate) chat_draft: TextEdit,
@@ -418,6 +429,8 @@ impl CoderuneApp {
             preferences,
             agent_detection: AgentDetection::default(),
             updates: Updates::new(),
+            skill_command: TextEdit::default(),
+            skill_install: crate::skills::SkillInstall::new(),
             chats,
             chat_draft: TextEdit::default(),
             chat_drafts: HashMap::new(),
@@ -1125,6 +1138,32 @@ printf '%s\n' '{"method":"turn/completed","params":{"threadId":"saved-thread","t
         app.pointer_up(x + w / 2.0, y + h / 2.0);
         app.frame(1.0 / 60.0);
         assert_eq!(app.take_url_requests(), ["https://opencode.ai/docs/"]);
+    }
+
+    #[test]
+    fn skills_settings_shows_the_installer_and_the_popular_directory() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("CODERUNE_DATA_DIR", dir.path());
+        let mut state = CoderuneApp::init();
+        seed_demo(&mut state);
+        state.select_settings(SettingsSection::Skills);
+        let mut app = Runtime::new(
+            state,
+            view,
+            (1280.0, 1200.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+        assert!(app.find("install-skill").is_some());
+        assert!(app.find("open-skill-folder").is_some());
+        assert!(app.find("skills-add-card").is_some());
+        assert!(app.find("skills-installed-card").is_some());
+        assert!(app.find("catalog-skill-mattpocock-tdd").is_some());
+        assert!(app.find("catalog-install-mattpocock-tdd").is_some());
     }
 
     #[test]
