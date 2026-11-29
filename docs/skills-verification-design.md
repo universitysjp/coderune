@@ -167,7 +167,9 @@ Resolve overlapping skills in ascending precedence: Coderune built-ins, imported
 
 ## Current implementation boundary
 
-The existing app supports CV/SRS document drafts through one selected coding agent, using temporary working directories. It has no application skill registry, skill settings, update flow, job-specific skill loading, parallel verification scheduler, verification brief, or verdict engine. Repository-installed development skills do not constitute product support for these capabilities.
+The first skill-library increment is implemented. Settings › Skills accepts a pasted `npx skills add` command or one of a curated popular list, fetches the source with Git, validates each `SKILL.md`, and installs it under the application data folder in source collections. The installed record carries source, ref, commit, license, content hash, and per-agent enablement. It does not write skill folders into a project or an agent directory, and it never spawns the Node CLI.
+
+Still open from this record: adapter delivery, unqualified names, update checks and rollback UI, job-specific loading and run capture, the parallel verification scheduler, verification brief, and verdict engine. The app still supports CV/SRS document drafts through one selected coding agent, using temporary working directories. Repository-installed development skills remain separate from the product library.
 
 Current draft requests select only a coding-tool identifier. They have no agent connection/profile identity, defined-subagent or run identity, model assignment, or model inventory, and adapters inherit the connected tool's configuration. These are later-workflow capabilities to add, not existing support for multiple subscriptions.
 

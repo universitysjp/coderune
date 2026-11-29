@@ -23,6 +23,13 @@ system. The website is a separate React app in `apps/site`.
 - Coding-agent CLI discovery in Settings follows Gui's 13-agent catalog.
   Installed and missing tools are listed separately, with install links for
   missing tools. Check again re-reads the login-shell PATH.
+- An application-owned skill library in Settings. A pasted `npx skills add`
+  command is parsed locally, fetched with Git, validated, and installed under
+  the application data folder with source, commit, license, and content-hash
+  provenance. A short curated catalog is shipped because the skills.sh API
+  requires Vercel OIDC. Each skill can be assigned to any known coding agent;
+  the folder is never copied into a project or agent directory. Reinstalling
+  keeps the previous revision and the developer's agent selection.
 - Reviewed repository capture with included/skipped lists, Git state,
   stale-preview rejection, versioned history, content inspection, and deletion.
 - JSON export and confirmed delete-all.
@@ -35,9 +42,9 @@ system. The website is a separate React app in `apps/site`.
   sidebar edge to resize, collapse, or reopen it, or use Shift–Command–B
   (Ctrl+Shift+B on Windows and Linux). Below 1080 points the sidebar starts
   collapsed. Wider windows restore the wide layout's sidebar state. Settings in
-  the footer opens a dialog with General, Storage, Agents, and Shortcuts.
-  Subagents in the workspace sidebar is reserved for Coderune's defined
-  specialists.
+  the footer opens a page with Preferences, Appearance, Notifications,
+  Providers, Skills, Projects, and Shortcuts. Subagents in the workspace
+  sidebar is reserved for Coderune's defined specialists.
 - Headless scenes for onboarding, the new-project dialog, and every workspace
   page.
 - A composed app icon from the supplied mark: grey-to-black gradient, the mark
@@ -54,8 +61,9 @@ system. The website is a separate React app in `apps/site`.
 - Additional settings, packaging, signing, auto-update, tray behavior, and the installed
   `coderune <directory>` launcher.
 - Installed-editor detection and a persisted editor choice.
-- Skill library, connections, defined subagents, model assignments,
-  verification, and learning evidence (later increments).
+- Skill delivery to agent adapters, skill update checks, connections,
+  defined subagents, model assignments, verification, and learning evidence
+  (later increments).
 
 ## Commands
 

@@ -34,6 +34,10 @@ Shared vocabulary for Coderune's developer and project context, agent skills, ve
 
 **Skill collection**: A group of agent skills from the same source within Coderune's skill library. _Avoid_: Developer skill set
 
+**Installed skill**: An agent skill folder stored under Coderune's application data, with its collection, source, revision, and content hash. _Avoid_: Project skill, agent directory, repository-installed skill
+
+**Skill install source**: A GitHub shorthand, Git URL, or local folder accepted by the `npx skills add` command. _Avoid_: Skill directory, package dependency
+
 **Project context**: A project's requirements, business logic, goals, constraints, acceptance criteria, and knowledge supplied by the developer. _Avoid_: Developer profile
 
 **Repository context**: Information obtained from a selected project repository that describes its contents and state. _Avoid_: Developer profile
