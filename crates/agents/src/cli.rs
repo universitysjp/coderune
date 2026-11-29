@@ -28,6 +28,42 @@ pub enum CliAgentId {
 use CliAgentId::*;
 
 impl CliAgentId {
+    /// Every agent Coderune can detect, in the order Settings shows them.
+    pub const ALL: [Self; 13] = [
+        Self::ClaudeCode,
+        Self::Codex,
+        Self::Grok,
+        Self::Kiro,
+        Self::OpenCode,
+        Self::Pi,
+        Self::Muse,
+        Self::Amp,
+        Self::Devin,
+        Self::Cursor,
+        Self::Fx,
+        Self::Jcode,
+        Self::Antigravity,
+    ];
+
+    /// The stable id used by saved skill enablement.
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::ClaudeCode => "claude-code",
+            Self::Codex => "codex",
+            Self::Grok => "grok",
+            Self::Kiro => "kiro-cli",
+            Self::OpenCode => "opencode",
+            Self::Pi => "pi",
+            Self::Muse => "muse",
+            Self::Amp => "amp",
+            Self::Devin => "devin",
+            Self::Cursor => "cursor",
+            Self::Fx => "fx",
+            Self::Jcode => "jcode",
+            Self::Antigravity => "antigravity",
+        }
+    }
+
     /// The user-facing name shared by discovery and saved conversations.
     pub fn label(self) -> &'static str {
         CLI_AGENTS

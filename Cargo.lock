@@ -948,6 +948,7 @@ dependencies = [
  "coderune-agents",
  "coderune-collectors",
  "coderune-domain",
+ "coderune-skills",
  "coderune-storage",
  "serde_json",
  "tempfile",
@@ -1009,6 +1010,17 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "uuid",
+]
+
+[[package]]
+name = "coderune-skills"
+version = "0.3.32"
+dependencies = [
+ "coderune-domain",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "walkdir",
 ]
 
 [[package]]

@@ -758,6 +758,51 @@ impl AgentId {
     }
 }
 
+/// One skill folder owned by the application.
+///
+/// The collection and slug form the stable identity. The folder is stored
+/// under the application data directory, never in a project repository.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct InstalledSkill {
+    pub id: String,
+    pub collection: String,
+    pub name: String,
+    pub slug: String,
+    pub description: String,
+    pub source: String,
+    #[serde(rename = "sourceRef")]
+    pub source_ref: Option<String>,
+    pub commit: Option<String>,
+    pub license: Option<String>,
+    #[serde(rename = "contentHash")]
+    pub content_hash: String,
+    /// Path relative to the application's `skills` folder.
+    pub path: String,
+    #[serde(rename = "enabledAgents", default)]
+    pub enabled_agents: Vec<String>,
+    #[serde(rename = "installedAt")]
+    pub installed_at: String,
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+impl InstalledSkill {
+    pub fn agent_enabled(&self, agent: &str) -> bool {
+        self.enabled_agents.iter().any(|value| value == agent)
+    }
+
+    pub fn set_agent(&mut self, agent: &str, enabled: bool) {
+        if enabled {
+            if !self.agent_enabled(agent) {
+                self.enabled_agents.push(agent.to_string());
+            }
+        } else {
+            self.enabled_agents.retain(|value| value != agent);
+        }
+        self.updated_at = now_iso();
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum AgentAvailability {
@@ -804,6 +849,9 @@ pub enum ErrorCode {
     AgentTimeout,
     AgentInvalidOutput,
     AgentFailed,
+    SkillSourceInvalid,
+    SkillInstallFailed,
+    SkillNotFound,
 }
 
 impl ErrorCode {
@@ -827,6 +875,9 @@ impl ErrorCode {
             Self::AgentTimeout => "agent-timeout",
             Self::AgentInvalidOutput => "agent-invalid-output",
             Self::AgentFailed => "agent-failed",
+            Self::SkillSourceInvalid => "skill-source-invalid",
+            Self::SkillInstallFailed => "skill-install-failed",
+            Self::SkillNotFound => "skill-not-found",
         }
     }
 }

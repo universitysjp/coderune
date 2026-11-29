@@ -7,6 +7,7 @@ members = [
   "crates/avatars",
   "crates/collectors",
   "crates/domain",
+  "crates/skills",
   "crates/storage",
   "crates/ui",
   ".rune/vendor/accesskit_macos",
@@ -24,6 +25,7 @@ default-members = [
   "crates/avatars",
   "crates/collectors",
   "crates/domain",
+  "crates/skills",
   "crates/storage",
   "crates/ui",
 ]
@@ -62,6 +64,7 @@ coderune-app = { path = "crates/app" }
 coderune-avatars = { path = "crates/avatars" }
 coderune-collectors = { path = "crates/collectors" }
 coderune-domain = { path = "crates/domain" }
+coderune-skills = { path = "crates/skills" }
 coderune-storage = { path = "crates/storage" }
 rune = { git = "https://github.com/anomalyco/rune", rev = "8fc71fbf21db41920409bf6fa20ffb41ddb2f99d", features = [
   "native-file-dialog",
