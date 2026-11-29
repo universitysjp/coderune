@@ -22,8 +22,8 @@ pub use entities::*;
 use crate::context::write_profile_context;
 use coderune_domain::{
     now_iso, CapturePreview, ContextCapture, DeveloperProfile, DocumentKind, ExportBundle,
-    ExportContent, ImportedDocument, OnboardingDraft, OnboardingState, ProfileDraft, Project,
-    ProjectDraft, ValidationError,
+    ExportContent, ImportedDocument, InstalledSkill, OnboardingDraft, OnboardingState,
+    ProfileDraft, Project, ProjectDraft, ValidationError,
 };
 use migration::Migrator;
 use sea_orm::sea_query::OnConflict;
@@ -501,6 +501,71 @@ impl Storage {
         Ok(())
     }
 
+    pub fn list_installed_skills(&self) -> Result<Vec<InstalledSkill>> {
+        let models = self.run(async {
+            installed_skill::Entity::find()
+                .order_by_asc(installed_skill::Column::Collection)
+                .order_by_asc(installed_skill::Column::Name)
+                .all(&self.conn)
+                .await
+                .map_err(StorageError::from)
+        })?;
+        models
+            .into_iter()
+            .map(|model| serde_json::from_str(&model.data).map_err(StorageError::from))
+            .collect()
+    }
+
+    pub fn save_installed_skill(&self, skill: &InstalledSkill) -> Result<()> {
+        let data = serde_json::to_string(skill)?;
+        let id = skill.id.clone();
+        let collection = skill.collection.clone();
+        let name = skill.name.clone();
+        let source = skill.source.clone();
+        let path = skill.path.clone();
+        let installed_at = skill.installed_at.clone();
+        let updated_at = skill.updated_at.clone();
+        self.run(async {
+            installed_skill::Entity::insert(installed_skill::ActiveModel {
+                id: Set(id),
+                collection: Set(collection),
+                name: Set(name),
+                source: Set(source),
+                path: Set(path),
+                data: Set(data),
+                installed_at: Set(installed_at),
+                updated_at: Set(updated_at),
+            })
+            .on_conflict(
+                OnConflict::column(installed_skill::Column::Id)
+                    .update_columns([
+                        installed_skill::Column::Collection,
+                        installed_skill::Column::Name,
+                        installed_skill::Column::Source,
+                        installed_skill::Column::Path,
+                        installed_skill::Column::Data,
+                        installed_skill::Column::UpdatedAt,
+                    ])
+                    .to_owned(),
+            )
+            .exec(&self.conn)
+            .await
+            .map_err(StorageError::from)
+        })?;
+        Ok(())
+    }
+
+    pub fn delete_installed_skill(&self, id: &str) -> Result<()> {
+        let id = id.to_string();
+        self.run(async {
+            installed_skill::Entity::delete_by_id(&id)
+                .exec(&self.conn)
+                .await
+                .map(|_| ())
+                .map_err(StorageError::from)
+        })
+    }
+
     pub fn list_captures(&self, project_id: &str) -> Result<Vec<ContextCapture>> {
         let models = self.run(async {
             capture::Entity::find()
@@ -671,6 +736,7 @@ impl Storage {
             capture::Entity::delete_many().exec(&tx).await?;
             content::Entity::delete_many().exec(&tx).await?;
             document::Entity::delete_many().exec(&tx).await?;
+            installed_skill::Entity::delete_many().exec(&tx).await?;
             project_version::Entity::delete_many().exec(&tx).await?;
             project::Entity::delete_many().exec(&tx).await?;
             profile_context_index_state::Entity::delete_many()

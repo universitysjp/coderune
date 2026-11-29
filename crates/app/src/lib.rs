@@ -11,10 +11,16 @@ use coderune_agents::{self as agents, DraftSharingPreview};
 use coderune_collectors::{self as collectors, CollectRequest, CollectedRepository};
 use coderune_domain::{
     now_iso, AgentStatus, AppError, CaptureLimits, CollectionScope, ContextCapture,
-    DeveloperProfile, DocumentKind, ErrorCode, ExportBundle, ImportedDocument, OnboardingState,
-    ProfileDraft, Project, ProjectDraft,
+    DeveloperProfile, DocumentKind, ErrorCode, ExportBundle, ImportedDocument, InstalledSkill,
+    OnboardingState, ProfileDraft, Project, ProjectDraft,
 };
+use coderune_skills::{InstallReport, SkillError};
 use coderune_storage::{DocumentFilter, Storage, StorageError};
+
+pub use coderune_skills::{
+    install as install_skill_request, parse_install_command as parse_skill_command,
+    CatalogEntry as SkillCatalogEntry, SkillRequest, CATALOG as SKILL_CATALOG,
+};
 
 mod context;
 
@@ -25,6 +31,7 @@ pub struct Workspace {
     pub onboarding: OnboardingState,
     pub projects: Vec<Project>,
     pub documents: Vec<ImportedDocument>,
+    pub skills: Vec<InstalledSkill>,
     pub agents: Vec<AgentStatus>,
     pub selected_project_id: Option<String>,
     pub launch_directory: Option<PathBuf>,
@@ -56,6 +63,7 @@ impl Workspace {
             onboarding: OnboardingState::from_parts(None, None),
             projects: Vec::new(),
             documents: Vec::new(),
+            skills: Vec::new(),
             agents: agents::detect_all(),
             selected_project_id: None,
             launch_directory: None,
@@ -71,6 +79,7 @@ impl Workspace {
             .storage
             .list_documents(DocumentFilter::All)
             .map_err(map_storage)?;
+        self.skills = self.storage.list_installed_skills().map_err(map_storage)?;
         if self.selected_project_id.is_none() {
             self.selected_project_id = self.projects.first().map(|project| project.id.clone());
         }
@@ -79,6 +88,102 @@ impl Workspace {
 
     pub fn data_path(&self) -> PathBuf {
         self.storage.path().to_path_buf()
+    }
+
+    /// Application-owned skill folders live beside the local database.
+    pub fn skills_root(&self) -> PathBuf {
+        self.data_path()
+            .parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map(|parent| parent.join("skills"))
+            .unwrap_or_else(|| std::env::temp_dir().join("coderune-skills"))
+    }
+
+    /// Fetch and install a pasted `npx skills add` command.
+    pub fn install_skills(&mut self, command: &str) -> AppResult<Vec<InstalledSkill>> {
+        let request = coderune_skills::parse_install_command(command).map_err(map_skill)?;
+        let report = coderune_skills::install(&request, &self.skills_root()).map_err(map_skill)?;
+        self.record_install(report)
+    }
+
+    pub fn install_catalog_skill(
+        &mut self,
+        source: &str,
+        skill: &str,
+    ) -> AppResult<Vec<InstalledSkill>> {
+        let request = SkillRequest::for_catalog(source, skill);
+        let report = coderune_skills::install(&request, &self.skills_root()).map_err(map_skill)?;
+        self.record_install(report)
+    }
+
+    fn record_install(&mut self, report: InstallReport) -> AppResult<Vec<InstalledSkill>> {
+        let ids = report
+            .installed
+            .iter()
+            .map(|skill| skill.id.clone())
+            .collect::<Vec<_>>();
+        self.record_installed_skills(report.installed)?;
+        Ok(self
+            .skills
+            .iter()
+            .filter(|skill| ids.contains(&skill.id))
+            .cloned()
+            .collect())
+    }
+
+    /// Persist skills installed by a background worker. New skills default to
+    /// every known agent until the developer narrows them in Settings.
+    pub fn record_installed_skills(&mut self, mut installed: Vec<InstalledSkill>) -> AppResult<()> {
+        let defaults = agents::CliAgentId::ALL
+            .iter()
+            .map(|agent| agent.key().to_string())
+            .collect::<Vec<_>>();
+        for skill in &mut installed {
+            if let Some(existing) = self.skills.iter().find(|existing| existing.id == skill.id) {
+                if skill.enabled_agents.is_empty() {
+                    skill.enabled_agents = existing.enabled_agents.clone();
+                }
+                skill.installed_at = existing.installed_at.clone();
+            } else if skill.enabled_agents.is_empty() {
+                skill.enabled_agents = defaults.clone();
+            }
+            self.storage
+                .save_installed_skill(skill)
+                .map_err(map_storage)?;
+        }
+        self.reload()
+    }
+
+    pub fn set_skill_agent(&mut self, id: &str, agent: &str, enabled: bool) -> AppResult<()> {
+        let mut skill = self
+            .skills
+            .iter()
+            .find(|skill| skill.id == id)
+            .cloned()
+            .ok_or_else(|| {
+                AppError::new(ErrorCode::SkillNotFound, "The skill is not installed.")
+            })?;
+        skill.set_agent(agent, enabled);
+        self.storage
+            .save_installed_skill(&skill)
+            .map_err(map_storage)?;
+        self.reload()
+    }
+
+    pub fn remove_skill(&mut self, id: &str) -> AppResult<()> {
+        let skill = self
+            .skills
+            .iter()
+            .find(|skill| skill.id == id)
+            .cloned()
+            .ok_or_else(|| {
+                AppError::new(ErrorCode::SkillNotFound, "The skill is not installed.")
+            })?;
+        coderune_skills::remove(&self.skills_root(), &skill).map_err(map_skill)?;
+        self.storage
+            .delete_installed_skill(id)
+            .map_err(map_storage)?;
+        self.reload()
     }
 
     pub fn profile(&self) -> Option<&DeveloperProfile> {
@@ -389,7 +494,9 @@ impl Workspace {
     }
 
     pub fn delete_all_data(&mut self) -> AppResult<()> {
+        let skills_root = self.skills_root();
         self.storage.delete_all_data().map_err(map_storage)?;
+        let _ = std::fs::remove_dir_all(skills_root);
         self.selected_project_id = None;
         self.reload()?;
         Ok(())
@@ -468,6 +575,22 @@ fn require_profile(onboarding: &OnboardingState) -> AppResult<()> {
             "Complete developer onboarding before project work.",
         ))
     }
+}
+
+/// Convert a skill-library failure into the application error taxonomy.
+pub fn map_skill_error(error: SkillError) -> AppError {
+    map_skill(error)
+}
+
+fn map_skill(error: SkillError) -> AppError {
+    let code = match error {
+        SkillError::InvalidCommand(_) | SkillError::UnsupportedSource(_) => {
+            ErrorCode::SkillSourceInvalid
+        }
+        SkillError::SkillNotFound(_) => ErrorCode::SkillNotFound,
+        _ => ErrorCode::SkillInstallFailed,
+    };
+    AppError::new(code, error.to_string())
 }
 
 fn map_storage(error: StorageError) -> AppError {
@@ -649,6 +772,50 @@ mod tests {
             .unwrap();
         assert!(preview.fits);
         assert!(preview.text.contains("Rust and TypeScript."));
+    }
+
+    #[test]
+    fn skills_install_beside_the_database_and_can_be_assigned_to_agents() {
+        let data = tempfile::tempdir().unwrap();
+        let mut workspace = Workspace::open(data.path().join("context-bridge.sqlite")).unwrap();
+        workspace.confirm_profile(profile()).unwrap();
+
+        let source = tempfile::tempdir().unwrap();
+        let folder = source.path().join("skills").join("tdd");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(
+            folder.join("SKILL.md"),
+            "---\nname: tdd\ndescription: Tight loops.\n---\nBody\n",
+        )
+        .unwrap();
+
+        let installed = workspace
+            .install_skills(&format!("npx skills add {}", source.path().display()))
+            .unwrap();
+        assert_eq!(installed.len(), 1);
+        assert!(workspace.skills_root().join(&installed[0].path).is_dir());
+        assert!(!source.path().join(".agents").exists());
+        assert!(installed[0].agent_enabled("claude-code"));
+
+        workspace
+            .set_skill_agent(&installed[0].id, "claude-code", false)
+            .unwrap();
+        assert!(!workspace.skills[0].agent_enabled("claude-code"));
+        drop(workspace);
+
+        let db = data.path().join("context-bridge.sqlite");
+        let mut workspace = Workspace::open(&db).unwrap();
+        assert!(!workspace.skills[0].agent_enabled("claude-code"));
+
+        // Reinstalling keeps the developer's agent selection.
+        workspace
+            .install_skills(&format!("npx skills add {}", source.path().display()))
+            .unwrap();
+        assert!(!workspace.skills[0].agent_enabled("claude-code"));
+
+        workspace.remove_skill(&installed[0].id).unwrap();
+        assert!(workspace.skills.is_empty());
+        assert!(!workspace.skills_root().join(&installed[0].path).exists());
     }
 
     #[test]

@@ -18,6 +18,7 @@ impl MigratorTrait for Migrator {
             Box::new(DocumentTables),
             Box::new(CaptureTables),
             Box::new(profile_context::ProfileContextTables),
+            Box::new(SkillTables),
         ]
     }
 }
@@ -381,6 +382,60 @@ impl MigrationTrait for CaptureTables {
             .await?;
         manager
             .drop_table(Table::drop().table(Alias::new("contents")).to_owned())
+            .await
+    }
+}
+
+struct SkillTables;
+impl MigrationName for SkillTables {
+    fn name(&self) -> &str {
+        "m006_skill_tables"
+    }
+}
+
+#[async_trait::async_trait]
+impl MigrationTrait for SkillTables {
+    async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .create_table(
+                Table::create()
+                    .table(Alias::new("installed_skills"))
+                    .if_not_exists()
+                    .col(
+                        ColumnDef::new(Alias::new("id"))
+                            .text()
+                            .not_null()
+                            .primary_key(),
+                    )
+                    .col(ColumnDef::new(Alias::new("collection")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("name")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("source")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("path")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("data")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("installed_at")).text().not_null())
+                    .col(ColumnDef::new(Alias::new("updated_at")).text().not_null())
+                    .to_owned(),
+            )
+            .await?;
+        manager
+            .create_index(
+                Index::create()
+                    .name("installed_skills_collection")
+                    .table(Alias::new("installed_skills"))
+                    .col(Alias::new("collection"))
+                    .if_not_exists()
+                    .to_owned(),
+            )
+            .await
+    }
+
+    async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
+        manager
+            .drop_table(
+                Table::drop()
+                    .table(Alias::new("installed_skills"))
+                    .to_owned(),
+            )
             .await
     }
 }
