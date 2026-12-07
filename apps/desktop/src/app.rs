@@ -707,6 +707,7 @@ mod tests {
         let mut onboarding = Runtime::new(CoderuneApp::init(), view, (1280.0, 860.0), env);
         onboarding.frame(0.0);
         assert!(onboarding.find("onboarding-dialog").is_some());
+        assert!(onboarding.presented("onboarding-body").unwrap().0[3] > 200.0);
         assert!(onboarding.find("stage-chip-EarlyCareer").is_some());
         assert!(onboarding.find("onboarding-confirm").is_some());
 

@@ -119,6 +119,7 @@ pub(crate) fn dialog(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) {
         .label("Developer baseline")
         .w_full()
         .max_w(560.0)
+        .h_full()
         .max_h(600.0)
         .child(
             col()
