@@ -2,12 +2,41 @@
 
 use std::path::PathBuf;
 
-use coderune_domain::{AgentAvailability, AppError};
+use coderune_domain::{AgentAvailability, AgentId, AppError, DocumentKind};
 
 use crate::app::CoderuneApp;
 use crate::forms::ExtractedDocument;
 
 impl CoderuneApp {
+    pub(crate) fn set_document_kind(&mut self, kind: DocumentKind) {
+        self.document_form.kind = kind;
+        if kind == DocumentKind::Cv {
+            self.document_form.project_id = None;
+        }
+        self.document_form.extracted = None;
+        self.document_form.draft_preview = None;
+    }
+
+    pub(crate) fn set_document_project(&mut self, project_id: String) {
+        self.document_form.project_id = Some(project_id);
+        self.document_form.extracted = None;
+        self.document_form.draft_preview = None;
+    }
+
+    pub(crate) fn clear_document_preview(&mut self) {
+        self.document_form.extracted = None;
+        self.document_form.draft_preview = None;
+    }
+
+    pub(crate) fn select_document(&mut self, id: String) {
+        self.document_form.selected_document = Some(id);
+        self.document_form.draft_preview = None;
+    }
+
+    pub(crate) fn select_draft_agent(&mut self, agent: AgentId) {
+        self.document_form.agent = Some(agent);
+        self.document_form.draft_preview = None;
+    }
     pub(crate) fn extract_document(&mut self) {
         let path = self.document_form.path.text.trim().to_string();
         if path.is_empty() {

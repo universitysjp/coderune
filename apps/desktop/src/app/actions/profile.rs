@@ -69,13 +69,22 @@ impl CoderuneApp {
         }
     }
 
-    /// Why the onboarding dialog cannot be confirmed, if it cannot. Only the two
-    /// questions every project needs are required; the rest can wait in Profile.
+    pub(crate) fn toggle_new_to_coding(&mut self) {
+        self.profile_form.new_to_coding = !self.profile_form.new_to_coding;
+    }
+
+    /// Why the onboarding dialog cannot be confirmed, if it cannot.
     fn onboarding_blocker(&self) -> Option<&'static str> {
         if self.profile_form.display_name.text.trim().is_empty() {
             Some("Add a display name or pseudonym to continue.")
         } else if self.profile_form.stage.is_none() {
             Some("Choose the experience stage that fits you today.")
+        } else if !self.profile_form.new_to_coding
+            && self.profile_form.skills.text.trim().is_empty()
+        {
+            Some("Share what you can do today, or mark that you are new to coding.")
+        } else if crate::forms::split_list(&self.profile_form.goals.text).is_empty() {
+            Some("Add at least one learning goal to continue.")
         } else {
             None
         }

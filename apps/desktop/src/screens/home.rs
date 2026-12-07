@@ -150,17 +150,13 @@ fn home_page(s: &CoderuneApp, k: &Kit, project: Option<&Project>) -> El {
         k,
         "home-overview",
         Some("Overview"),
-        ui::settings_card(
-            k,
-            "home-overview-card",
-            overview_rows(project, done, total, k),
-        ),
+        ui::settings_card(k, "home-overview-card", overview_rows(project, k)),
     ));
     body = body.child(ui::settings_section(
         k,
         "home-context",
         Some("Context"),
-        ui::settings_card(k, "home-context-card", context_rows(s, &id, done, total)),
+        ui::settings_card(k, "home-context-card", context_rows(s, &id, done, total, k)),
     ));
     body = body.child(ui::settings_section(
         k,
@@ -200,7 +196,7 @@ fn home_page(s: &CoderuneApp, k: &Kit, project: Option<&Project>) -> El {
         .child(body)
 }
 
-fn overview_rows(project: &Project, done: u8, total: u8, k: &Kit) -> Vec<El> {
+fn overview_rows(project: &Project, k: &Kit) -> Vec<El> {
     let goals = if project.goals.is_empty() {
         "No goals yet".to_string()
     } else {
@@ -211,7 +207,6 @@ fn overview_rows(project: &Project, done: u8, total: u8, k: &Kit) -> Vec<El> {
             .collect::<Vec<_>>()
             .join(" · ")
     };
-    let captured = done >= total && total > 0;
     let folder = std::path::PathBuf::from(&project.root_path);
     vec![
         ui::settings_row(
@@ -226,41 +221,15 @@ fn overview_rows(project: &Project, done: u8, total: u8, k: &Kit) -> Vec<El> {
         )
         .key("home-overview-folder"),
         ui::settings_row("Goals", Some(goals), col().shrink()).key("home-overview-goals"),
-        ui::settings_row(
-            "Context",
-            Some(format!("{done} of {total} context items ready")),
-            col().shrink(),
-        )
-        .key("home-overview-context"),
-        ui::settings_row(
-            if captured {
-                "Context captured"
-            } else {
-                "Context not captured"
-            },
-            Some(if captured {
-                "The project's files are saved for chats and validation.".to_string()
-            } else {
-                "Run a capture to save the files the agent may need.".to_string()
-            }),
-            secondary(
-                if captured {
-                    "View captures"
-                } else {
-                    "Capture now"
-                },
-                |s: &mut CoderuneApp| s.navigate(View::Capture),
-                theme::kit(),
-            )
-            .key("home-capture"),
-        )
-        .key("home-overview-capture"),
     ]
 }
 
-fn context_rows(s: &CoderuneApp, project_id: &str, done: u8, total: u8) -> Vec<El> {
-    let mut rows: Vec<El> = s
-        .context_items(project_id)
+fn context_rows(s: &CoderuneApp, project_id: &str, done: u8, total: u8, k: &Kit) -> Vec<El> {
+    let items = s.context_items(project_id);
+    let captured = items
+        .iter()
+        .any(|item| item.label == "First capture" && item.done);
+    let mut rows: Vec<El> = items
         .into_iter()
         .map(|item| {
             ui::settings_row(
@@ -288,13 +257,14 @@ fn context_rows(s: &CoderuneApp, project_id: &str, done: u8, total: u8) -> Vec<E
         ui::settings_row(
             "Readiness",
             Some(format!("{done} of {total} context items ready")),
-            primary_tx(
-                "Capture context",
-                |s, tx| {
-                    let _ = tx;
-                    s.navigate(View::Capture)
+            secondary(
+                if captured {
+                    "Manage captures"
+                } else {
+                    "Capture context"
                 },
-                theme::kit(),
+                |s: &mut CoderuneApp| s.navigate(View::Capture),
+                k,
             )
             .key("home-context-capture"),
         )

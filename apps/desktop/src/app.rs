@@ -1300,4 +1300,65 @@ printf '%s\n' '{"method":"turn/completed","params":{"threadId":"saved-thread","t
         assert!(handled);
         assert!(app.state.settings.is_none());
     }
+
+    #[test]
+    fn chat_panel_documents_includes_developer_cv_and_project_srs() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("CODERUNE_DATA_DIR", dir.path());
+        let mut state = CoderuneApp::init();
+        crate::app::scenes::scene_chat_panel_documents(&mut state);
+        if let Some(workspace) = state.workspace.as_mut() {
+            workspace.documents.push(coderune_domain::ImportedDocument {
+                id: "fixture-cv".into(),
+                kind: coderune_domain::DocumentKind::Cv,
+                project_id: None,
+                name: "Developer CV".into(),
+                source_path: None,
+                sha256: String::new(),
+                text: "Rust and TypeScript developer.".into(),
+                text_bytes: 30,
+                created_at: "2026-01-01T00:00:00Z".into(),
+            });
+        }
+        let mut app = Runtime::new(
+            state,
+            view,
+            (1280.0, 860.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+        assert!(app.find("chat-panel-document-fixture-srs").is_some());
+        assert!(app.find("chat-panel-document-fixture-cv").is_some());
+    }
+
+    #[test]
+    fn profile_preferences_renders_formats_and_notes_as_siblings() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("CODERUNE_DATA_DIR", dir.path());
+        let mut state = CoderuneApp::init();
+        seed_demo(&mut state);
+        state.navigate(View::Profile);
+        state.select_profile_section(Some(ProfileSection::Preferences));
+        let mut app = Runtime::new(
+            state,
+            view,
+            (1280.0, 860.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+        let formats = app.presented("profile-preferences-formats").unwrap().0;
+        let notes = app.presented("profile-preferences-notes").unwrap().0;
+        assert!(
+            notes[1] >= formats[1] + formats[3],
+            "expected Notes below Formats: formats={formats:?}, notes={notes:?}"
+        );
+    }
 }

@@ -58,7 +58,7 @@ pub(crate) fn panel(s: &CoderuneApp, chat: &Chat, k: &Kit, tab: ChatPanel) -> El
         .w_full()
         .h_full()
         .fill(theme::panel())
-        .border_sides([0.0, 1.0, 0.0, 0.0], theme::row_line())
+        .border_sides([0.0, 0.0, 0.0, 1.0], theme::row_line())
         .child(
             row()
                 .w_full()
@@ -216,7 +216,10 @@ fn documents(s: &CoderuneApp, chat: &Chat) -> El {
         .workspace
         .iter()
         .flat_map(|workspace| &workspace.documents)
-        .filter(|document| document.project_id.as_deref() == project)
+        .filter(|document| {
+            document.project_id.is_none()
+                || (project.is_some() && document.project_id.as_deref() == project)
+        })
         .collect();
     if docs.is_empty() {
         return ui::empty_state(
@@ -236,7 +239,6 @@ fn documents(s: &CoderuneApp, chat: &Chat) -> El {
                 .px(8.0)
                 .py(6.0)
                 .radius(5.0)
-                .hover(theme::hover())
                 .child(
                     text(&document.name)
                         .font(BODY_SM)

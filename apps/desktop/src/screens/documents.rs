@@ -25,14 +25,7 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
             format!("doc-kind-{kind:?}"),
             kind.label(),
             s.document_form.kind == kind,
-            move |s: &mut CoderuneApp| {
-                s.document_form.kind = kind;
-                if kind == DocumentKind::Cv {
-                    s.document_form.project_id = None;
-                }
-                s.document_form.extracted = None;
-                s.document_form.draft_preview = None;
-            },
+            move |s: &mut CoderuneApp| s.set_document_kind(kind),
         ));
     }
     let mut project_chips = Vec::new();
@@ -42,11 +35,7 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
             format!("doc-project-{}", project.id),
             &project.name,
             s.document_form.project_id.as_deref() == Some(project.id.as_str()),
-            move |s: &mut CoderuneApp| {
-                s.document_form.project_id = Some(id.clone());
-                s.document_form.extracted = None;
-                s.document_form.draft_preview = None;
-            },
+            move |s: &mut CoderuneApp| s.set_document_project(id.clone()),
         ));
     }
 
@@ -60,19 +49,16 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
                 .width(None)
                 .height(32.0)
                 .on_edit(|s: &mut CoderuneApp| &mut s.document_form.path)
-                .on_change(|s: &mut CoderuneApp, _| {
-                    s.document_form.extracted = None;
-                    s.document_form.draft_preview = None;
-                })
+                .on_change(|s: &mut CoderuneApp, _| s.clear_document_preview())
                 .build(k),
         ),
-        ui::field("Kind", None, row().gap(8.0).children(kind_chips)),
+        ui::field("Kind", None, row().flex_wrap().gap(8.0).children(kind_chips)),
     ];
     if s.document_form.kind == DocumentKind::Srs {
         import_children.push(ui::field(
             "Project",
             Some("An SRS belongs to one project."),
-            row().gap(8.0).children(project_chips),
+            row().flex_wrap().gap(8.0).children(project_chips),
         ));
     }
     import_children.push(row().child(secondary("Extract text", |s| s.extract_document(), k)));
@@ -147,10 +133,7 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
                     .color(theme::faint())
                     .a11y_hidden(),
                 )
-                .on_press(move |s: &mut CoderuneApp| {
-                    s.document_form.selected_document = Some(id.clone());
-                    s.document_form.draft_preview = None;
-                }),
+                .on_press(move |s: &mut CoderuneApp| s.select_document(id.clone())),
         );
     }
     if document_rows.is_empty() {
@@ -178,8 +161,7 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
             s.document_form.agent == Some(status.id),
             move |s: &mut CoderuneApp| {
                 if enabled {
-                    s.document_form.agent = Some(id);
-                    s.document_form.draft_preview = None;
+                    s.select_draft_agent(id);
                 }
             },
         ));
@@ -199,7 +181,7 @@ pub(crate) fn documents(s: &CoderuneApp, k: &Kit) -> El {
     if agent_chips.is_empty() {
         draft_children.push(ui::subtle("Enable a coding agent in Settings → Agents."));
     } else {
-        draft_children.push(row().gap(8.0).children(agent_chips));
+        draft_children.push(row().flex_wrap().gap(8.0).children(agent_chips));
     }
     draft_children.push(row().child(secondary(
         "Prepare sharing preview",

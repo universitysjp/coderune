@@ -4,7 +4,7 @@ use crate::app::{CoderuneApp, ProfileSection, ProfileTab};
 use crate::widgets::*;
 use coderune_ui::components as ui;
 use coderune_ui::icons;
-use coderune_ui::theme::{self, BODY, BODY_SM, HEADING_XS, LABEL_SM};
+use coderune_ui::theme::{self, BODY, BODY_SM, HEADING_XS};
 use rune::{col, row, text, El};
 use rune_kit::Kit;
 
@@ -19,7 +19,12 @@ pub(crate) fn profile(s: &CoderuneApp, k: &Kit) -> El {
             "One profile shared across every project. Required answers stay short; optional detail can be added over time.",
         ),
     };
-    let save = primary(save_label(s), |s| s.save_profile(), k).key("save-profile");
+    let mut header_actions = Vec::new();
+    if s.onboarding_required() {
+        header_actions
+            .push(secondary("Save draft", CoderuneApp::save_draft, k).key("profile-save-draft"));
+    }
+    header_actions.push(primary(save_label(s), CoderuneApp::save_profile, k).key("save-profile"));
     let mut body = ui::pane_body("profile-body", "Profile").children(status_alerts(s));
     body = body.child(match section {
         Some(section) => ui::settings_section(
@@ -38,7 +43,7 @@ pub(crate) fn profile(s: &CoderuneApp, k: &Kit) -> El {
                 "profile-header",
                 title,
                 description,
-                vec![save],
+                header_actions,
             ))
             .child(body),
     )
@@ -51,12 +56,7 @@ fn profile_rail(s: &CoderuneApp) -> El {
         "Baseline",
         &icons::USER,
         s.profile_tab == ProfileTab::Baseline,
-        |s: &mut CoderuneApp| {
-            s.profile_tab = ProfileTab::Baseline;
-            s.profile_section = None;
-            s.error = None;
-            s.notice = None;
-        },
+        |s: &mut CoderuneApp| s.select_profile_section(None),
     ));
     for section in ProfileSection::ALL {
         let selected = s.profile_tab == ProfileTab::Details && s.profile_section == Some(section);
@@ -65,12 +65,7 @@ fn profile_rail(s: &CoderuneApp) -> El {
             section.title(),
             section_icon(section),
             selected,
-            move |s: &mut CoderuneApp| {
-                s.profile_tab = ProfileTab::Details;
-                s.profile_section = Some(section);
-                s.error = None;
-                s.notice = None;
-            },
+            move |s: &mut CoderuneApp| s.select_profile_section(Some(section)),
         ));
     }
     ui::pane_rail("profile-sidebar").child(items)
@@ -201,7 +196,7 @@ fn baseline(s: &CoderuneApp, k: &Kit) -> El {
             "profile-new-to-coding".to_string(),
             "I am new to coding",
             s.profile_form.new_to_coding,
-            |s: &mut CoderuneApp| s.profile_form.new_to_coding = !s.profile_form.new_to_coding,
+            |s: &mut CoderuneApp| s.toggle_new_to_coding(),
         ),
     ];
     body.child(ui::section(
@@ -269,34 +264,38 @@ fn section_body(s: &CoderuneApp, section: ProfileSection, k: &Kit) -> El {
             |s| &mut s.profile_form.links,
             k,
         ),
-        ProfileSection::Preferences => ui::field(
-            "Formats",
-            Some("Comma-separated, for example: examples, short notes, pair work."),
-            text_input(
-                &s.profile_form.learning_formats,
-                "Examples, short notes",
-                "Learning formats",
-                |s| &mut s.profile_form.learning_formats,
-                k,
+        ProfileSection::Preferences => col()
+            .w_full()
+            .gap(16.0)
+            .child(
+                ui::field(
+                    "Formats",
+                    Some("Comma-separated, for example: examples, short notes, pair work."),
+                    text_input(
+                        &s.profile_form.learning_formats,
+                        "Examples, short notes",
+                        "Learning formats",
+                        |s| &mut s.profile_form.learning_formats,
+                        k,
+                    ),
+                )
+                .key("profile-preferences-formats"),
+            )
+            .child(
+                ui::field(
+                    "Notes",
+                    Some("Anything a future session should know about how you learn."),
+                    text_area(
+                        &s.profile_form.learning_notes,
+                        "I learn best from a small example I can run.",
+                        "Learning notes",
+                        3,
+                        |s| &mut s.profile_form.learning_notes,
+                        k,
+                    ),
+                )
+                .key("profile-preferences-notes"),
             ),
-        )
-        .child(ui::field(
-            "Notes",
-            Some("Anything a future session should know about how you learn."),
-            text_area(
-                &s.profile_form.learning_notes,
-                "I learn best from a small example I can run.",
-                "Learning notes",
-                3,
-                |s| &mut s.profile_form.learning_notes,
-                k,
-            ),
-        )),
     };
-    col().w_full().gap(8.0).child(body).child(
-        text(section.hint())
-            .font(LABEL_SM)
-            .color(theme::faint())
-            .wrap(),
-    )
+    col().w_full().py(16.0).child(body)
 }

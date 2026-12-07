@@ -1,9 +1,8 @@
 //! Onboarding as one dialog over the workspace.
 //!
-//! The dialog asks for the two answers every project needs — a display name and
-//! an experience stage. The starting-point questions are there too, but leaving
-//! them empty is fine: education, employment, links and the rest live in the
-//! Profile panel, exactly where the project form leaves its optional fields.
+//! Collects the four required baseline answers (display name, experience stage,
+//! starting skills or new-to-coding flag, and at least one learning goal).
+//! Education, employment, links and other optional details live in Profile.
 
 use crate::app::CoderuneApp;
 use crate::widgets::*;
@@ -57,9 +56,7 @@ pub(crate) fn dialog(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) {
                     "onboarding-new-to-coding".to_string(),
                     "I am new to coding",
                     s.profile_form.new_to_coding,
-                    |s: &mut CoderuneApp| {
-                        s.profile_form.new_to_coding = !s.profile_form.new_to_coding
-                    },
+                    |s: &mut CoderuneApp| s.toggle_new_to_coding(),
                 ))
                 .child(
                     text("No skills need inventing.")
@@ -106,9 +103,13 @@ pub(crate) fn dialog(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) {
         .w_full()
         .gap(16.0)
         .padding(20.0)
-        .child(text("Welcome to Coderune").font(theme::HEADING).color(theme::ink()))
+        .child(
+            text("Welcome to Coderune")
+                .font(theme::HEADING)
+                .color(theme::ink()),
+        )
         .child(ui::subtle(
-            "Two answers are enough to start. Coderune keeps one developer profile shared across your projects.",
+            "Four short answers establish your developer baseline, shared across your projects.",
         ))
         .child(body);
 
@@ -118,7 +119,7 @@ pub(crate) fn dialog(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) {
         .label("Developer baseline")
         .w_full()
         .max_w(560.0)
-        .h(560.0)
+        .max_h(600.0)
         .child(
             col()
                 .w_full()
