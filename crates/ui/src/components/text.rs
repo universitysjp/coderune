@@ -11,15 +11,6 @@ pub fn section_title(title: &str, description: &str) -> El {
         .child(text(description).font(BODY_SM).color(theme::muted()).wrap())
 }
 
-pub fn code_well(text_value: &str) -> El {
-    col()
-        .w_full()
-        .fill(theme::code())
-        .radius(6.0)
-        .padding(12.0)
-        .child(text(text_value).font(CODE).color(theme::ink()).wrap())
-}
-
 pub fn code_well_tall(text_value: &str) -> El {
     col()
         .w_full()

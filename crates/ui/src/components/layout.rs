@@ -46,55 +46,29 @@ pub fn section(k: &Kit, key: &str, title: &str, rows: impl IntoIterator<Item = E
         .child(rows_card(k, &format!("{key}-card"), rows))
 }
 
-/// A [`section`] whose label line carries a control, such as an action.
-pub fn section_with(
-    k: &Kit,
-    key: &str,
-    title: &str,
-    accessory: El,
-    rows: impl IntoIterator<Item = El>,
-) -> El {
-    col()
-        .key(key)
-        .w_full()
-        .gap(SECTION_LABEL_GAP)
-        .child(
-            row()
-                .w_full()
-                .items_center()
-                .gap(12.0)
-                .child(text(title).font(LABEL_SM).color(theme::muted()).grow(1.0))
-                .child(accessory),
-        )
-        .child(rows_card(k, &format!("{key}-card"), rows))
-}
-
-/// Rows on one raised card, a hairline between each pair.
+/// Rows on one card, split by hairline rules between each pair.
 pub fn rows_card(k: &Kit, key: &str, rows: impl IntoIterator<Item = El>) -> El {
     let children = rows.into_iter().enumerate().flat_map(|(index, item)| {
         let separator = (index > 0).then(|| {
             rune::el()
-                .h(1.0)
+                .h(0.5)
                 .mx(ROW_PAD)
-                .fill(k.c.border_muted)
+                .fill(k.c.border_base)
                 .a11y_hidden()
         });
         separator
             .into_iter()
             .chain(std::iter::once(item.px(ROW_PAD)))
     });
-    let mut surface = col()
+    col()
         .key(key)
         .w_full()
-        .radius(k.radius.lg)
+        .radius(k.radius.md)
         .continuous_corners()
         .fill(theme::raised())
-        .clip_rounded(k.radius.lg)
-        .children(children);
-    for shadow in &k.elevation.raised {
-        surface = surface.box_shadow(*shadow);
-    }
-    surface
+        .border(1.0, theme::card_ring())
+        .clip_rounded(k.radius.md)
+        .children(children)
 }
 
 /// A title, an optional one-line description, and the control on the right.
@@ -120,10 +94,8 @@ pub fn setting_row(title: &str, detail: Option<String>, action: El) -> El {
 /// A Settings card: a raised panel whose rows are split by hairline rules and inset
 /// `SETTINGS_ROW_PAD` from its sides.
 pub fn settings_card(k: &Kit, key: &str, rows: impl IntoIterator<Item = El>) -> El {
-    let rows: Vec<El> = rows.into_iter().collect();
-    let count = rows.len();
     let children = rows.into_iter().enumerate().flat_map(|(index, row)| {
-        let divider = (index + 1 < count).then(|| rune::rule(0.5, k.c.border_base));
+        let divider = (index > 0).then(|| rune::rule(0.5, k.c.border_base));
         divider.into_iter().chain(std::iter::once(row))
     });
     col()
@@ -449,4 +421,86 @@ pub fn empty_state(
         body = body.child(action);
     }
     body
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rune::{Env, Runtime};
+
+    #[test]
+    fn settings_card_places_dividers_only_between_rows() {
+        let mut app = Runtime::new(
+            (),
+            |_, _| {
+                let k = theme::kit();
+                settings_card(
+                    k,
+                    "card",
+                    [
+                        rune::el().key("row-0").h(20.0),
+                        rune::el().key("row-1").h(20.0),
+                        rune::el().key("row-2").h(20.0),
+                    ],
+                )
+            },
+            (400.0, 200.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+
+        let card_y = app.presented("card").unwrap().0[1];
+        let row0 = app.presented("row-0").unwrap().0;
+        let row1 = app.presented("row-1").unwrap().0;
+        let row2 = app.presented("row-2").unwrap().0;
+
+        // First row sits at the top edge of the card, with no stray top divider.
+        assert!(
+            (row0[1] - card_y).abs() < 0.01,
+            "expected row0 at card_y ({card_y}), got {}",
+            row0[1]
+        );
+        // Second and third rows are each separated by a 0.5pt hairline divider.
+        let gap_01 = row1[1] - (row0[1] + row0[3]);
+        let gap_12 = row2[1] - (row1[1] + row1[3]);
+        assert!(gap_01 > 0.0, "expected divider between row 0 and 1");
+        assert!(
+            (gap_01 - gap_12).abs() < 0.01,
+            "expected equal dividers: {gap_01} vs {gap_12}"
+        );
+    }
+
+    #[test]
+    fn rows_card_places_dividers_only_between_rows() {
+        let mut app = Runtime::new(
+            (),
+            |_, _| {
+                let k = theme::kit();
+                rows_card(
+                    k,
+                    "rows-card",
+                    [rune::el().key("r0").h(20.0), rune::el().key("r1").h(20.0)],
+                )
+            },
+            (400.0, 200.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+
+        let card_y = app.presented("rows-card").unwrap().0[1];
+        let r0 = app.presented("r0").unwrap().0;
+        let r1 = app.presented("r1").unwrap().0;
+        assert!(
+            (r0[1] - card_y).abs() < 0.01,
+            "expected r0 at card_y ({card_y}), got {}",
+            r0[1]
+        );
+        assert!(r1[1] > r0[1] + r0[3]);
+    }
 }

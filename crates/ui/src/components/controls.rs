@@ -4,7 +4,7 @@
 use rune::{col, icon, row, text, El, Icon, Shadow, TextStyle};
 use rune_kit::{Badge, Button, ControlSize, Kit};
 
-use crate::theme::{self, BODY_SM, LABEL};
+use crate::theme::{self, BODY_SM, LABEL, SETTINGS_RAIL};
 
 pub trait WhenExt: Sized {
     fn when(self, condition: bool, f: impl FnOnce(Self) -> Self) -> Self;
@@ -73,31 +73,57 @@ pub fn field(label: &str, hint: Option<&str>, control: El) -> El {
     root
 }
 
-pub fn nav_item<S: 'static>(
-    key: &'static str,
+/// Horizontal pill tab strip aligned with `.or`'s extensions/settings sub-tabs.
+pub fn pill_tabs(key: &str, tabs: impl IntoIterator<Item = El>) -> El {
+    row()
+        .key(key.to_owned())
+        .role("tablist")
+        .focus_group()
+        .items_center()
+        .gap(6.0)
+        .children(tabs)
+}
+
+/// One pill tab inside [`pill_tabs`].
+pub fn pill_tab<S: 'static>(
+    key: &str,
     label: &str,
-    glyph: &'static Icon,
+    glyph: Option<&'static Icon>,
     selected: bool,
     on_press: impl Fn(&mut S) + 'static,
 ) -> El {
-    let base = row()
-        .key(key)
-        .hit()
-        .focusable(true)
-        .focus_ring(2.0, -2.0, theme::ink())
-        .role("button")
+    let ink = if selected {
+        theme::ink()
+    } else {
+        theme::muted()
+    };
+    let mut tab = row()
+        .key(key.to_owned())
+        .role("tab")
         .label(label)
-        .h(32.0)
-        .w_full()
-        .items_center()
-        .gap(10.0)
-        .px(8.0)
-        .radius(6.0)
-        .when(selected, |this| this.fill(theme::accent_soft()))
-        .when(!selected, |this| this.hover(theme::hover()));
-    base.child(icon(glyph, theme::ICON).color(theme::ink()).a11y_hidden())
-        .child(text(label).font(LABEL).color(theme::ink()).a11y_hidden())
-        .on_press(on_press)
+        .focusable(true)
+        .focus_selected(selected)
+        .h(theme::PANE_ROW)
+        .px(10.0)
+        .gap(6.0)
+        .center_y()
+        .radius(theme::PANE_RADIUS)
+        .fill(if selected {
+            theme::rail_selected()
+        } else {
+            rune::Color::TRANSPARENT
+        })
+        .hover(if selected {
+            theme::rail_selected()
+        } else {
+            theme::rail_hover()
+        })
+        .hover_motion(theme::HOVER_FADE, theme::HOVER_FADE)
+        .on_press(on_press);
+    if let Some(glyph) = glyph {
+        tab = tab.child(icon(glyph, 14.0).color(ink).a11y_hidden());
+    }
+    tab.child(text(label).font(SETTINGS_RAIL).color(ink).a11y_hidden())
 }
 
 /// Renders a shortcut as low-profile keycaps in a recessed tray.
