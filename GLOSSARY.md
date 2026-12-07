@@ -6,7 +6,9 @@ Shared vocabulary for Coderune's developer and project context, agent skills, ve
 
 **Developer profile**: A developer's professional background, education, work and project experience, skills, and learning preferences, shared across that developer's projects. _Avoid_: Project profile, user account
 
-**Developer onboarding**: The collection, review, and confirmation of a developer's background, self-reported skills, and learning goals. _Avoid_: Agent sign-in, project onboarding
+**Developer onboarding**: The collection, review, and confirmation of a developer's background, self-reported skills, and learning goals, driven by an internal onboarding subagent with optional CV import and manual fallback. _Avoid_: Agent sign-in, account setup
+
+**Project onboarding**: The collection, review, and confirmation of a project's folder, goals, requirements, business logic, and constraints, driven by a project onboarding subagent with optional SRS or document import and toggleable manual fallback. _Avoid_: Developer onboarding, project import wizard
 
 **Developer baseline**: A developer's confirmed starting description of their experience, skills, and learning goals, used as a reference for later progress. _Avoid_: Verified mastery, current skill assessment
 
@@ -22,7 +24,19 @@ Shared vocabulary for Coderune's developer and project context, agent skills, ve
 
 **Bot avatar**: The animated character that represents a subagent in the desktop app, showing whether it is idle, working, or asleep. _Avoid_: Coding agent logo, profile picture
 
-**Subagent** (defined subagent): A reusable Coderune specialist with a defined purpose and a configured default model assignment. The workspace destination for these specialists is labeled Subagents. _Avoid_: Coding agent, individual task, agent skill
+**Subagent** (defined subagent): A reusable Coderune specialist with a defined purpose, editable instructions, assigned agent skills, and a configured default model assignment. Visible specialists appear in the Subagents workspace view. _Avoid_: Coding agent, individual task, agent skill
+
+**System subagent**: An internal Coderune specialist (such as the developer onboarding subagent) that runs behind a dedicated workflow and is excluded from the Subagents workspace roster. _Avoid_: Visible subagent, background script
+
+**Subagent skill assignment**: The set of installed agent skills bound to a specific defined subagent, alongside its editable instructions. _Avoid_: Global skill toggle, coding-agent skill directory
+
+**Context engine**: The subagent-driven subsystem that maintains shared workspace context (project, behavioral, conversational, and personal context) and compacts long agent sessions automatically before context degradation. _Avoid_: Manual capture window, vector store
+
+**Context compaction**: The automatic distillation of an active coding session's transcript, active task state, verified decisions, and shared context into a fresh session handoff when window utilization approaches the compaction threshold (~85%), while preserving the full local transcript and provenance. _Avoid_: Truncation, history deletion
+
+**Knowledge gap**: A technical concept or pattern required by generated or reviewed code that is absent from or weak in the developer's profile and learning evidence. _Avoid_: Missing dependency, assumption contradiction
+
+**Question dock**: An in-place interactive question surface anchored above or in place of the composer (aligned with OpenCode Rune's dock pattern) for answering subagent onboarding, clarification, verification, or teaching questions without obscuring surrounding context. _Avoid_: Blocking modal form, capture dialog
 
 **Subagent run**: One execution of a task assigned to a defined subagent, inheriting that subagent's configured default model. _Avoid_: Subagent definition, individual model choice
 
