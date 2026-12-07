@@ -114,25 +114,56 @@ impl ChatPanel {
     }
 }
 
+/// Subagents' two horizontal tabs: defined specialists and the application-owned skill library.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(crate) enum SubagentsTab {
+    #[default]
+    Specialists,
+    Skills,
+}
+
+impl SubagentsTab {
+    pub(crate) const ALL: [Self; 2] = [Self::Specialists, Self::Skills];
+
+    pub(crate) fn label(self) -> &'static str {
+        match self {
+            Self::Specialists => "Subagents",
+            Self::Skills => "Skills",
+        }
+    }
+
+    pub(crate) fn id(self) -> &'static str {
+        match self {
+            Self::Specialists => "specialists",
+            Self::Skills => "skills",
+        }
+    }
+
+    pub(crate) fn icon(self) -> &'static rune::Icon {
+        match self {
+            Self::Specialists => &icons::ROBOT,
+            Self::Skills => &icons::CUBE,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SettingsSection {
     Preferences,
     Appearance,
     Notifications,
     Providers,
-    Skills,
     Projects,
     Shortcuts,
 }
 
 impl SettingsSection {
     /// The rail's destinations, in order.
-    pub(crate) const ALL: [Self; 7] = [
+    pub(crate) const ALL: [Self; 6] = [
         Self::Preferences,
         Self::Appearance,
         Self::Notifications,
         Self::Providers,
-        Self::Skills,
         Self::Projects,
         Self::Shortcuts,
     ];
@@ -142,8 +173,7 @@ impl SettingsSection {
             Self::Preferences => "Preferences",
             Self::Appearance => "Appearance",
             Self::Notifications => "Notifications",
-            Self::Providers => "Providers",
-            Self::Skills => "Skills",
+            Self::Providers => "Agents",
             Self::Projects => "Projects",
             Self::Shortcuts => "Shortcuts",
         }
@@ -156,9 +186,6 @@ impl SettingsSection {
             Self::Appearance => "The colour scheme and the faces for text and code.",
             Self::Notifications => "What Coderune tells you while agents work.",
             Self::Providers => "The coding agents this app can run, and how they connect.",
-            Self::Skills => {
-                "Agent skills stored by Coderune and the coding agents that may use them."
-            }
             Self::Projects => "The folders Coderune keeps context and chats for.",
             Self::Shortcuts => "Every destination and window command, with its keys.",
         }
@@ -170,7 +197,6 @@ impl SettingsSection {
             Self::Appearance => &icons::APPEARANCE,
             Self::Notifications => &icons::NOTIFICATIONS,
             Self::Providers => &icons::PROVIDERS,
-            Self::Skills => &icons::CUBE,
             Self::Projects => &icons::FOLDER,
             Self::Shortcuts => &icons::KEYBOARD_OUTLINE,
         }
@@ -182,21 +208,19 @@ impl SettingsSection {
             Self::Preferences => "preferences",
             Self::Appearance => "appearance",
             Self::Notifications => "notifications",
-            Self::Providers => "providers",
-            Self::Skills => "skills",
+            Self::Providers => "agents",
             Self::Projects => "projects",
             Self::Shortcuts => "shortcuts",
         }
     }
 }
 
-pub(crate) const VIEW_SHORTCUTS: [(char, View); 6] = [
+pub(crate) const VIEW_SHORTCUTS: [(char, View); 5] = [
     ('1', View::Home),
     ('2', View::Profile),
     ('3', View::Projects),
     ('4', View::Documents),
     ('5', View::Subagents),
-    ('6', View::Capture),
 ];
 
 /// Profile's two views: the required baseline and the optional details that
@@ -307,6 +331,7 @@ pub struct CoderuneApp {
     /// The archived chat awaiting a permanent delete.
     pub(crate) confirm_delete_chat: Option<String>,
     pub(crate) settings: Option<SettingsSection>,
+    pub(crate) subagents_tab: SubagentsTab,
     /// The chat's side panel: closed, or showing one of its tabs.
     pub(crate) chat_panel: Option<ChatPanel>,
     pub(crate) chat_panel_pane: rune_kit::shell::PaneState,
@@ -421,6 +446,7 @@ impl CoderuneApp {
             confirm_delete_all: false,
             confirm_delete_chat: None,
             settings: None,
+            subagents_tab: SubagentsTab::Specialists,
             chat_panel: None,
             chat_panel_pane: rune_kit::shell::PaneState::new(320.0).range(240.0, 420.0),
             chat_panel_grab: None,
@@ -461,6 +487,8 @@ impl CoderuneApp {
 
     pub(crate) fn navigate(&mut self, view: View) {
         self.view = view;
+        self.settings = None;
+        self.font_menu = None;
         self.error = None;
         self.notice = None;
         self.confirm_delete_project = None;
@@ -686,7 +714,9 @@ mod tests {
         seed_demo(&mut workspace_state);
         let mut workspace = Runtime::new(workspace_state, view, (1280.0, 860.0), env);
         workspace.frame(0.0);
-        assert!(workspace.find("nav-capture").is_some());
+        assert!(workspace.find("nav-subagents").is_some());
+        assert!(workspace.find("nav-capture").is_none());
+        assert!(workspace.find("sidebar-settings").is_some());
         assert!(workspace.find("sidebar-toggle").is_none());
 
         let project_id = workspace
@@ -1141,13 +1171,13 @@ printf '%s\n' '{"method":"turn/completed","params":{"threadId":"saved-thread","t
     }
 
     #[test]
-    fn skills_settings_shows_the_installer_and_the_popular_directory() {
+    fn subagents_skills_tab_shows_the_installer_and_the_popular_directory() {
         let _guard = ENV_LOCK.lock().unwrap();
         let dir = tempfile::tempdir().unwrap();
         std::env::set_var("CODERUNE_DATA_DIR", dir.path());
         let mut state = CoderuneApp::init();
         seed_demo(&mut state);
-        state.select_settings(SettingsSection::Skills);
+        state.navigate(View::Subagents);
         let mut app = Runtime::new(
             state,
             view,
@@ -1158,12 +1188,58 @@ printf '%s\n' '{"method":"turn/completed","params":{"threadId":"saved-thread","t
             },
         );
         app.frame(0.0);
+        // Default Subagents tab shows visible specialists and hides developer onboarding.
+        assert!(app.find("subagents-tab-specialists").is_some());
+        assert!(app.find("subagents-tab-skills").is_some());
+        assert!(app.find("subagent-context-engine").is_some());
+        assert!(app.find("subagent-teacher").is_some());
+        assert!(app.find("subagent-developer-onboarding").is_none());
+
+        // Switching to the Skills tab shows the installer and curated catalog.
+        let [x, y, w, h] = app.presented("subagents-tab-skills").unwrap().0;
+        app.pointer_down(x + w / 2.0, y + h / 2.0);
+        app.pointer_up(x + w / 2.0, y + h / 2.0);
+        for _ in 0..8 {
+            app.frame(1.0 / 60.0);
+        }
         assert!(app.find("install-skill").is_some());
         assert!(app.find("open-skill-folder").is_some());
         assert!(app.find("skills-add-card").is_some());
         assert!(app.find("skills-installed-card").is_some());
         assert!(app.find("catalog-skill-mattpocock-tdd").is_some());
         assert!(app.find("catalog-install-mattpocock-tdd").is_some());
+    }
+
+    #[test]
+    fn navigating_from_sidebar_leaves_settings() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        std::env::set_var("CODERUNE_DATA_DIR", dir.path());
+        let mut state = CoderuneApp::init();
+        seed_demo(&mut state);
+        state.select_settings(SettingsSection::Preferences);
+        let mut app = Runtime::new(
+            state,
+            view,
+            (1280.0, 860.0),
+            Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        app.frame(0.0);
+        assert!(app.state.settings.is_some());
+        assert!(app.find("sidebar-settings").is_some());
+
+        let [x, y, w, h] = app.presented("nav-subagents").unwrap().0;
+        app.pointer_down(x + w / 2.0, y + h / 2.0);
+        app.pointer_up(x + w / 2.0, y + h / 2.0);
+        for _ in 0..8 {
+            app.frame(1.0 / 60.0);
+        }
+        assert!(app.state.settings.is_none());
+        assert_eq!(app.state.view, View::Subagents);
+        assert!(app.find("subagents-page").is_some());
     }
 
     #[test]

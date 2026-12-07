@@ -4,22 +4,30 @@ use coderune_app::{parse_skill_command, SkillRequest};
 use coderune_domain::{AppError, ErrorCode};
 use rune::{TextEdit, Tx};
 
-use crate::app::CoderuneApp;
+use crate::app::{CoderuneApp, SubagentsTab};
 
 impl CoderuneApp {
+    pub(crate) fn select_subagents_tab(&mut self, tab: SubagentsTab) {
+        self.subagents_tab = tab;
+        self.error = None;
+        self.notice = None;
+    }
+
     pub(crate) fn install_skill_command(&mut self) {
         let command = self.skill_command.text.trim();
         if command.is_empty() {
-            self.settings_feedback = Some(Err(AppError::new(
+            self.error = Some(AppError::new(
                 ErrorCode::SkillSourceInvalid,
                 "Paste a command such as `npx skills add owner/repo --skill name`.",
-            )));
+            ));
+            self.notice = None;
             return;
         }
         match parse_skill_command(command) {
             Ok(request) => self.start_skill_install(request),
             Err(error) => {
-                self.settings_feedback = Some(Err(coderune_app::map_skill_error(error)));
+                self.error = Some(coderune_app::map_skill_error(error));
+                self.notice = None;
             }
         }
     }
@@ -30,20 +38,23 @@ impl CoderuneApp {
 
     fn start_skill_install(&mut self, request: SkillRequest) {
         let Some(workspace) = self.workspace.as_ref() else {
-            self.settings_feedback = Some(Err(AppError::new(
+            self.error = Some(AppError::new(
                 ErrorCode::SkillInstallFailed,
                 "Open a workspace before installing a skill.",
-            )));
+            ));
+            self.notice = None;
             return;
         };
         let root = workspace.skills_root();
         if !self.skill_install.start(request, root) {
-            self.settings_feedback = Some(Err(AppError::new(
+            self.error = Some(AppError::new(
                 ErrorCode::SkillInstallFailed,
                 "The skill installer is already running.",
-            )));
+            ));
+            self.notice = None;
         } else {
-            self.settings_feedback = None;
+            self.error = None;
+            self.notice = None;
         }
     }
 
@@ -77,7 +88,16 @@ impl CoderuneApp {
             }
             Err(error) => Err(error),
         };
-        self.settings_feedback = Some(feedback);
+        match feedback {
+            Ok(message) => {
+                self.notice = Some(message);
+                self.error = None;
+            }
+            Err(error) => {
+                self.error = Some(error);
+                self.notice = None;
+            }
+        }
         self.skill_command = TextEdit::default();
         true
     }
@@ -87,9 +107,10 @@ impl CoderuneApp {
             return;
         };
         if let Err(error) = workspace.set_skill_agent(id, agent, enabled) {
-            self.settings_feedback = Some(Err(error));
+            self.error = Some(error);
+            self.notice = None;
         } else {
-            self.settings_feedback = None;
+            self.error = None;
         }
     }
 
@@ -99,11 +120,13 @@ impl CoderuneApp {
         };
         match workspace.remove_skill(id) {
             Ok(()) => {
-                self.settings_feedback = Some(Ok(
-                    "Skill removed from Coderune's skill library.".to_string()
-                ))
+                self.notice = Some("Skill removed from Coderune's skill library.".to_string());
+                self.error = None;
             }
-            Err(error) => self.settings_feedback = Some(Err(error)),
+            Err(error) => {
+                self.error = Some(error);
+                self.notice = None;
+            }
         }
     }
 

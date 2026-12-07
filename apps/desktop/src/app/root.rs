@@ -5,7 +5,7 @@ use rune::{col, text, Cx, El, Key, KeyEvent, Tx};
 use rune_kit::shell::is_sidebar_toggle;
 
 use crate::agent_detection::Check;
-use crate::app::{CoderuneApp, SettingsSection, View, VIEW_SHORTCUTS};
+use crate::app::{CoderuneApp, SettingsSection, SubagentsTab, View, VIEW_SHORTCUTS};
 use crate::screens;
 use crate::shell;
 
@@ -28,6 +28,14 @@ pub fn poll(s: &mut CoderuneApp, t: f64, tx: &mut Tx) -> bool {
     let avatar_changed = match s.view {
         View::Avatars => {
             screens::register_gallery(&mut s.avatars);
+            s.avatars.tick(t, 1.0)
+        }
+        View::Subagents
+            if s.settings.is_none()
+                && s.active_chat().is_none()
+                && s.subagents_tab == SubagentsTab::Specialists =>
+        {
+            screens::register_subagent_avatars(&mut s.avatars);
             s.avatars.tick(t, 1.0)
         }
         _ => {

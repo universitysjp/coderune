@@ -1,4 +1,4 @@
-//! Settings › Skills: the application-owned library and its agent use.
+//! Subagents › Skills: the application-owned skill library and agent/subagent assignments.
 
 use coderune_agents::CliAgentId;
 use coderune_app::SKILL_CATALOG;
@@ -89,15 +89,22 @@ pub(super) fn skills(s: &CoderuneApp, k: &Kit) -> El {
     let popular = SKILL_CATALOG.iter().map(|entry| {
         let source = entry.source;
         let skill = entry.skill;
-        let install = Button::new("Install")
-            .disabled(busy)
-            .on_press(move |s: &mut CoderuneApp| s.install_catalog_skill(source, skill))
-            .build_push(k)
-            .key(format!("catalog-install-{}", entry.id));
+        let already_installed = installed
+            .iter()
+            .any(|item| item.slug == entry.skill && item.source == entry.source);
+        let control = if already_installed {
+            ui::badge("Installed", k)
+        } else {
+            Button::new("Install")
+                .disabled(busy)
+                .on_press(move |s: &mut CoderuneApp| s.install_catalog_skill(source, skill))
+                .build_push(k)
+                .key(format!("catalog-install-{}", entry.id))
+        };
         ui::settings_row(
             entry.name,
             Some(format!("{} · {}", entry.source, entry.description)),
-            install,
+            control,
         )
         .key(format!("catalog-skill-{}", entry.id))
     });

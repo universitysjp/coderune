@@ -12,7 +12,7 @@ use coderune_agents::{
 use coderune_domain::ExperienceStage;
 
 use crate::agent_detection::Check;
-use crate::app::{CoderuneApp, ProfileSection, ProfileTab, SettingsSection, View};
+use crate::app::{CoderuneApp, ProfileSection, ProfileTab, SettingsSection, SubagentsTab, View};
 use crate::chats::{Author, Chats};
 use crate::forms::{edit, ProjectForm};
 
@@ -112,7 +112,8 @@ pub fn scene_settings_projects(s: &mut CoderuneApp) {
 
 pub fn scene_settings_skills(s: &mut CoderuneApp) {
     seed_demo(s);
-    s.select_settings(SettingsSection::Skills);
+    s.navigate(View::Subagents);
+    s.select_subagents_tab(SubagentsTab::Skills);
 }
 
 /// The Skills page with one installed example so the agent toggles render.
@@ -238,7 +239,7 @@ pub fn scene_settings_archived(s: &mut CoderuneApp) {
 }
 
 pub fn scene_settings_fonts(s: &mut CoderuneApp) {
-    scene_settings(s);
+    scene_appearance(s);
     s.font_menu = Some("ui-font");
 }
 

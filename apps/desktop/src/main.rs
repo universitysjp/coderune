@@ -67,6 +67,11 @@ fn main() {
             ("documents", app::scenes::scene_documents),
             ("agents", app::scenes::scene_subagents),
             ("subagents", app::scenes::scene_subagents),
+            ("subagents-skills", app::scenes::scene_settings_skills),
+            (
+                "subagents-skills-installed",
+                app::scenes::scene_settings_skills_installed,
+            ),
             ("avatars", app::scenes::scene_avatars),
             ("capture", app::scenes::scene_capture),
             ("capture-preview", app::scenes::scene_capture_preview),

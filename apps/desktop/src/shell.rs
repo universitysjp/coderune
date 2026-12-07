@@ -378,7 +378,7 @@ fn top_bar_nav(s: &CoderuneApp) -> El {
         .center_y()
         .role("navigation")
         .label("Workspace navigation");
-    for view in [View::Home, View::Documents, View::Subagents, View::Capture] {
+    for view in [View::Home, View::Subagents, View::Documents, View::Profile] {
         let pressed = s.view == view && s.active_chat().is_none() && s.settings.is_none();
         nav = nav.child(nav_button(view.label(), view.icon(), pressed, move |s| {
             s.navigate(view)
@@ -437,8 +437,9 @@ fn sidebar(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) -> El {
         .inset(8.0)
         .header_padding(0.0, 6.0)
         .row_gap(1.0);
-    // The four destinations sit together at the top, with no group label.
-    for view in [View::Home, View::Documents, View::Subagents, View::Capture] {
+    // The primary destinations sit together at the top, with no group label.
+    // Capture is retired from primary navigation (ADR 0012); Context Engine replaces it.
+    for view in [View::Home, View::Subagents, View::Documents] {
         nav = nav.child(nav_item(s, view, k));
     }
 
@@ -476,9 +477,28 @@ fn sidebar(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) -> El {
     }
     nav = nav.section(projects);
 
-    // Settings lives on Home now; the sidebar foot is the developer profile alone.
-    nav.footer(row().w_full().items_center().child(profile_item(s)))
+    let settings_btn = IconButton::new(&icons::GEAR)
+        .variant(IconButtonVariant::Ghost)
+        .control_size(ControlSize::Small)
+        .label("Settings")
+        .on_press(|s: &mut CoderuneApp| {
+            if s.settings.is_some() {
+                s.close_settings();
+            } else {
+                s.select_settings(SettingsSection::Preferences);
+            }
+        })
         .build(k)
+        .key("sidebar-settings");
+    nav.footer(
+        row()
+            .w_full()
+            .gap(4.0)
+            .items_center()
+            .child(profile_item(s))
+            .child(settings_btn),
+    )
+    .build(k)
 }
 
 fn project_row(s: &CoderuneApp, project: &coderune_domain::Project, k: &Kit) -> El {
@@ -655,7 +675,7 @@ fn nav_item(s: &CoderuneApp, view: View, k: &Kit) -> El {
     SidebarRow::new(view.label())
         .icon(view.icon())
         .height(NAV_ROW_HEIGHT)
-        .selected(s.view == view && s.active_chat().is_none())
+        .selected(s.view == view && s.active_chat().is_none() && s.settings.is_none())
         .on_select(move |s: &mut CoderuneApp, _: &mut rune::Tx| s.navigate(view))
         .build(k)
         .key(view.nav_key())
@@ -671,7 +691,7 @@ fn profile_item(s: &CoderuneApp) -> El {
         || "Developer baseline".to_string(),
         |profile| format!("Baseline v{}", profile.version),
     );
-    let selected = s.view == View::Profile && s.active_chat().is_none();
+    let selected = s.view == View::Profile && s.active_chat().is_none() && s.settings.is_none();
     row()
         .key(View::Profile.nav_key())
         .hit()

@@ -123,6 +123,8 @@ impl CoderuneApp {
 
     /// Creates a chat in the selected project and opens its tab.
     pub(crate) fn new_chat(&mut self, project_id: &str) {
+        self.settings = None;
+        self.font_menu = None;
         self.error = None;
         self.notice = None;
         if !self.has_project(project_id) {
@@ -137,6 +139,8 @@ impl CoderuneApp {
 
     pub(crate) fn open_chat(&mut self, id: &str) {
         let project_id = self.chats.chat(id).map(|chat| chat.project_id.clone());
+        self.settings = None;
+        self.font_menu = None;
         if self.chats.active.as_deref() == Some(id) {
             return;
         }

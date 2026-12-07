@@ -23,7 +23,6 @@ pub(crate) fn page(
         SettingsSection::Appearance => appearance(s, k, &mut menus),
         SettingsSection::Notifications => notifications(s, k),
         SettingsSection::Providers => super::coding_agents::coding_agents(s, k),
-        SettingsSection::Skills => super::skills::skills(s, k),
         SettingsSection::Projects => projects(s, k),
         SettingsSection::Shortcuts => shortcuts(k),
     };
@@ -547,6 +546,7 @@ fn notifications(s: &CoderuneApp, k: &Kit) -> El {
             [
                 notification_row(
                     s,
+                    k,
                     "notifications-approval",
                     Notify::Approvals,
                     "Permission requests",
@@ -554,6 +554,7 @@ fn notifications(s: &CoderuneApp, k: &Kit) -> El {
                 ),
                 notification_row(
                     s,
+                    k,
                     "notifications-finished",
                     Notify::Finished,
                     "Finished turns",
@@ -561,6 +562,7 @@ fn notifications(s: &CoderuneApp, k: &Kit) -> El {
                 ),
                 notification_row(
                     s,
+                    k,
                     "notifications-errors",
                     Notify::Errors,
                     "Errors",
@@ -572,8 +574,14 @@ fn notifications(s: &CoderuneApp, k: &Kit) -> El {
 }
 
 /// A notification switch, stored in the desktop preferences.
-fn notification_row(s: &CoderuneApp, key: &str, kind: Notify, title: &str, detail: &str) -> El {
-    let kit = theme::kit();
+fn notification_row(
+    s: &CoderuneApp,
+    k: &Kit,
+    key: &str,
+    kind: Notify,
+    title: &str,
+    detail: &str,
+) -> El {
     ui::settings_row(
         title,
         Some(detail.to_string()),
@@ -584,10 +592,10 @@ fn notification_row(s: &CoderuneApp, key: &str, kind: Notify, title: &str, detai
                 let on = !s.notification_enabled(kind);
                 s.set_notification(kind, on);
             })
-            .build(theme::switch_kit(kit.dark))
+            .build(theme::switch_kit(k.dark))
             .key(key),
     )
-    .key(key)
+    .key(format!("{key}-row"))
 }
 
 fn projects(s: &CoderuneApp, k: &Kit) -> El {

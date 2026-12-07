@@ -22,4 +22,4 @@ pub(crate) use documents::documents;
 pub(crate) use home::home;
 pub(crate) use profile::profile;
 pub(crate) use projects::projects;
-pub(crate) use subagents::subagents;
+pub(crate) use subagents::{register_subagent_avatars, subagents};
