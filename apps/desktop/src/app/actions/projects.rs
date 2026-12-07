@@ -118,8 +118,7 @@ impl CoderuneApp {
     }
 
     pub(in crate::app) fn start_new_project(&mut self, root: &Path) {
-        self.settings = None;
-        self.font_menu = None;
+        self.close_settings();
         self.project_form = ProjectForm::from_folder(root);
         self.project_dialog = true;
         self.project_scope_expanded = false;

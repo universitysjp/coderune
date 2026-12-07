@@ -7,6 +7,7 @@ mod preferences;
 mod screens;
 mod shell;
 mod skills;
+mod subagents;
 mod terminal;
 mod update_install;
 mod updates;
@@ -67,10 +68,10 @@ fn main() {
             ("documents", app::scenes::scene_documents),
             ("agents", app::scenes::scene_subagents),
             ("subagents", app::scenes::scene_subagents),
-            ("subagents-skills", app::scenes::scene_settings_skills),
+            ("subagents-skills", app::scenes::scene_subagents_skills),
             (
                 "subagents-skills-installed",
-                app::scenes::scene_settings_skills_installed,
+                app::scenes::scene_subagents_skills_installed,
             ),
             ("avatars", app::scenes::scene_avatars),
             ("capture", app::scenes::scene_capture),
@@ -82,10 +83,10 @@ fn main() {
             ("settings-appearance", app::scenes::scene_appearance),
             ("settings-notifications", app::scenes::scene_notifications),
             ("settings-projects", app::scenes::scene_settings_projects),
-            ("settings-skills", app::scenes::scene_settings_skills),
+            ("settings-skills", app::scenes::scene_subagents_skills),
             (
                 "settings-skills-installed",
-                app::scenes::scene_settings_skills_installed,
+                app::scenes::scene_subagents_skills_installed,
             ),
             ("top-bar", app::scenes::scene_top_bar),
             ("top-bar-settings", app::scenes::scene_top_bar_settings),

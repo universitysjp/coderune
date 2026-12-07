@@ -35,7 +35,7 @@ pub fn poll(s: &mut CoderuneApp, t: f64, tx: &mut Tx) -> bool {
                 && s.active_chat().is_none()
                 && s.subagents_tab == SubagentsTab::Specialists =>
         {
-            screens::register_subagent_avatars(&mut s.avatars);
+            crate::subagents::register_subagent_avatars(&mut s.avatars);
             s.avatars.tick(t, 1.0)
         }
         _ => {

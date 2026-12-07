@@ -10,7 +10,7 @@ use rune_kit::shell::{
 };
 use rune_kit::{ControlSize, HoverCard, IconButton, IconButtonVariant, Kit, Placement};
 
-use crate::app::{CoderuneApp, SettingsSection, View};
+use crate::app::{CoderuneApp, View};
 use crate::screens;
 
 const SIDEBAR_BREAKPOINT: f32 = 1080.0;
@@ -389,13 +389,7 @@ fn top_bar_nav(s: &CoderuneApp) -> El {
         "Settings",
         &icons::GEAR,
         pressed,
-        |s: &mut CoderuneApp| {
-            if s.settings.is_some() {
-                s.close_settings();
-            } else {
-                s.select_settings(SettingsSection::Preferences);
-            }
-        },
+        CoderuneApp::toggle_settings,
     ))
 }
 
@@ -481,13 +475,7 @@ fn sidebar(s: &CoderuneApp, k: &Kit, overlays: &mut Vec<El>) -> El {
         .variant(IconButtonVariant::Ghost)
         .control_size(ControlSize::Small)
         .label("Settings")
-        .on_press(|s: &mut CoderuneApp| {
-            if s.settings.is_some() {
-                s.close_settings();
-            } else {
-                s.select_settings(SettingsSection::Preferences);
-            }
-        })
+        .on_press(CoderuneApp::toggle_settings)
         .build(k)
         .key("sidebar-settings");
     nav.footer(
@@ -506,7 +494,8 @@ fn project_row(s: &CoderuneApp, project: &coderune_domain::Project, k: &Kit) -> 
     let select = id.clone();
     let chevron = id.clone();
     let open = s.project_expanded(&id);
-    let selected = s.active_chat().is_none()
+    let selected = s.settings.is_none()
+        && s.active_chat().is_none()
         && s.view == View::Projects
         && s.project_form.editing.as_deref() == Some(id.as_str());
     let (done, total) = s.context_done(&id);
@@ -561,7 +550,7 @@ fn chat_row(s: &CoderuneApp, chat: &crate::chats::Chat, k: &Kit, overlays: &mut 
     };
     let entry = entry
         .depth(1)
-        .selected(s.chats.active.as_deref() == Some(id.as_str()))
+        .selected(s.settings.is_none() && s.chats.active.as_deref() == Some(id.as_str()))
         .trailing(
             IconButton::new(&icons::ARCHIVE)
                 .variant(IconButtonVariant::GhostMuted)

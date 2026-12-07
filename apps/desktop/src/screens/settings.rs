@@ -22,7 +22,7 @@ pub(crate) fn page(
         SettingsSection::Preferences => preferences(s, k),
         SettingsSection::Appearance => appearance(s, k, &mut menus),
         SettingsSection::Notifications => notifications(s, k),
-        SettingsSection::Providers => super::coding_agents::coding_agents(s, k),
+        SettingsSection::Agents => super::coding_agents::coding_agents(s, k),
         SettingsSection::Projects => projects(s, k),
         SettingsSection::Shortcuts => shortcuts(k),
     };

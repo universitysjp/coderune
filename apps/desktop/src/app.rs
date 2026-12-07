@@ -152,7 +152,7 @@ pub(crate) enum SettingsSection {
     Preferences,
     Appearance,
     Notifications,
-    Providers,
+    Agents,
     Projects,
     Shortcuts,
 }
@@ -163,7 +163,7 @@ impl SettingsSection {
         Self::Preferences,
         Self::Appearance,
         Self::Notifications,
-        Self::Providers,
+        Self::Agents,
         Self::Projects,
         Self::Shortcuts,
     ];
@@ -173,7 +173,7 @@ impl SettingsSection {
             Self::Preferences => "Preferences",
             Self::Appearance => "Appearance",
             Self::Notifications => "Notifications",
-            Self::Providers => "Agents",
+            Self::Agents => "Agents",
             Self::Projects => "Projects",
             Self::Shortcuts => "Shortcuts",
         }
@@ -185,7 +185,7 @@ impl SettingsSection {
             Self::Preferences => "How Coderune behaves, and where it keeps your data.",
             Self::Appearance => "The colour scheme and the faces for text and code.",
             Self::Notifications => "What Coderune tells you while agents work.",
-            Self::Providers => "The coding agents this app can run, and how they connect.",
+            Self::Agents => "The coding agents this app can run, and how they connect.",
             Self::Projects => "The folders Coderune keeps context and chats for.",
             Self::Shortcuts => "Every destination and window command, with its keys.",
         }
@@ -196,7 +196,7 @@ impl SettingsSection {
             Self::Preferences => &icons::SLIDERS,
             Self::Appearance => &icons::APPEARANCE,
             Self::Notifications => &icons::NOTIFICATIONS,
-            Self::Providers => &icons::PROVIDERS,
+            Self::Agents => &icons::PROVIDERS,
             Self::Projects => &icons::FOLDER,
             Self::Shortcuts => &icons::KEYBOARD_OUTLINE,
         }
@@ -208,7 +208,7 @@ impl SettingsSection {
             Self::Preferences => "preferences",
             Self::Appearance => "appearance",
             Self::Notifications => "notifications",
-            Self::Providers => "agents",
+            Self::Agents => "agents",
             Self::Projects => "projects",
             Self::Shortcuts => "shortcuts",
         }
@@ -487,8 +487,7 @@ impl CoderuneApp {
 
     pub(crate) fn navigate(&mut self, view: View) {
         self.view = view;
-        self.settings = None;
-        self.font_menu = None;
+        self.close_settings();
         self.error = None;
         self.notice = None;
         self.confirm_delete_project = None;
@@ -1147,7 +1146,7 @@ printf '%s\n' '{"method":"turn/completed","params":{"threadId":"saved-thread","t
         ];
         state.agent_detection.check = Check::Finished;
         state.document_form.agent = Some(AgentId::Codex);
-        state.select_settings(SettingsSection::Providers);
+        state.select_settings(SettingsSection::Agents);
         let mut app = Runtime::new(state, view, (960.0, 640.0), Env::new(false, 1.0));
         for _ in 0..24 {
             app.frame(1.0 / 60.0);

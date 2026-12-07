@@ -23,28 +23,31 @@ system. The website is a separate React app in `apps/site`.
 - Coding-agent CLI discovery in Settings follows Gui's 13-agent catalog.
   Installed and missing tools are listed separately, with install links for
   missing tools. Check again re-reads the login-shell PATH.
-- An application-owned skill library in Settings. A pasted `npx skills add`
-  command is parsed locally, fetched with Git, validated, and installed under
-  the application data folder with source, commit, license, and content-hash
-  provenance. A short curated catalog is shipped because the skills.sh API
-  requires Vercel OIDC. Each skill can be assigned to any known coding agent;
-  the folder is never copied into a project or agent directory. Reinstalling
-  keeps the previous revision and the developer's agent selection.
+- An application-owned skill library in the **Skills** tab of **Subagents**
+  (ADR 0014). A pasted `npx skills add` command is parsed locally, fetched with
+  Git, validated, and installed under the application data folder with source,
+  commit, license, and content-hash provenance. A short curated catalog is
+  shipped because the skills.sh API requires Vercel OIDC. Each skill can be
+  assigned to any known coding agent; the folder is never copied into a project
+  or agent directory. Reinstalling keeps the previous revision and the
+  developer's agent selection.
 - Reviewed repository capture with included/skipped lists, Git state,
-  stale-preview rejection, versioned history, content inspection, and deletion.
+  stale-preview rejection, versioned history, content inspection, and deletion
+  (reachable from Home and Project Settings while the Context Engine replaces
+  the standalone Capture destination per ADR 0012).
 - JSON export and confirmed delete-all.
 - SQLite storage through SeaORM entities and schema-builder migrations; the
   legacy database path and data are preserved.
 - A desktop workspace with a Rune Kit titlebar strip. Sidebar navigation
-  switches pages inside its Workspace tab: Home, Documents, Subagents, and
-  Capture sit together at the top, and the Projects list follows below its own
-  add button. The strip is the place for future coding-session tabs. Drag the
-  sidebar edge to resize, collapse, or reopen it, or use Shift–Command–B
-  (Ctrl+Shift+B on Windows and Linux). Below 1080 points the sidebar starts
-  collapsed. Wider windows restore the wide layout's sidebar state. Settings in
-  the footer opens a page with Preferences, Appearance, Notifications,
-  Providers, Skills, Projects, and Shortcuts. Subagents in the workspace
-  sidebar is reserved for Coderune's defined specialists.
+  switches pages inside its Workspace tab: Home, Subagents, and Documents sit
+  together at the top, and the Projects list follows below its own add button.
+  Drag the sidebar edge to resize, collapse, or reopen it, or use
+  Shift–Command–B (Ctrl+Shift+B on Windows and Linux). Below 1080 points the
+  sidebar starts collapsed. Wider windows restore the wide layout's sidebar
+  state. The sidebar footer shows the developer profile beside a Settings gear
+  button, opening Preferences, Appearance, Notifications, Agents, Projects, and
+  Shortcuts. Subagents pairs its built-in specialist roster and bot avatars with
+  the Skills tab.
 - Headless scenes for onboarding, the new-project dialog, and every workspace
   page.
 - A composed app icon from the supplied mark: grey-to-black gradient, the mark

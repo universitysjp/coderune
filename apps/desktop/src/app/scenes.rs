@@ -110,15 +110,15 @@ pub fn scene_settings_projects(s: &mut CoderuneApp) {
     s.select_settings(SettingsSection::Projects);
 }
 
-pub fn scene_settings_skills(s: &mut CoderuneApp) {
+pub fn scene_subagents_skills(s: &mut CoderuneApp) {
     seed_demo(s);
     s.navigate(View::Subagents);
     s.select_subagents_tab(SubagentsTab::Skills);
 }
 
-/// The Skills page with one installed example so the agent toggles render.
-pub fn scene_settings_skills_installed(s: &mut CoderuneApp) {
-    scene_settings_skills(s);
+/// The Skills tab with one installed example so the agent toggles render.
+pub fn scene_subagents_skills_installed(s: &mut CoderuneApp) {
+    scene_subagents_skills(s);
     if let Some(workspace) = s.workspace.as_mut() {
         workspace.skills.push(coderune_domain::InstalledSkill {
             id: "mattpocock/tdd".into(),
@@ -155,7 +155,7 @@ pub fn scene_settings_agents(s: &mut CoderuneApp) {
     seed_demo(s);
     s.agent_detection.results = coderune_agents::detect_cli_agents();
     s.agent_detection.check = Check::Finished;
-    s.select_settings(SettingsSection::Providers);
+    s.select_settings(SettingsSection::Agents);
 }
 
 pub fn scene_chat(s: &mut CoderuneApp) {

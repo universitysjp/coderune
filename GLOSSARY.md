@@ -32,11 +32,11 @@ Shared vocabulary for Coderune's developer and project context, agent skills, ve
 
 **Context engine**: The subagent-driven subsystem that maintains shared workspace context (project, behavioral, conversational, and personal context) and compacts long agent sessions automatically before context degradation. _Avoid_: Manual capture window, vector store
 
-**Context compaction**: The automatic distillation of an active coding session's transcript, active task state, verified decisions, and shared context into a fresh session handoff when window utilization approaches the compaction threshold (~85%), while preserving the full local transcript and provenance. _Avoid_: Truncation, history deletion
+**Context compaction**: The automatic distillation of an active coding session's transcript, active task state, verified decisions, and shared context into a fresh session handoff when context utilization reaches its configured threshold, while preserving the full local transcript and provenance. _Avoid_: Truncation, history deletion
 
 **Knowledge gap**: A technical concept or pattern required by generated or reviewed code that is absent from or weak in the developer's profile and learning evidence. _Avoid_: Missing dependency, assumption contradiction
 
-**Question dock**: An in-place interactive question surface anchored above or in place of the composer (aligned with OpenCode Rune's dock pattern) for answering subagent onboarding, clarification, verification, or teaching questions without obscuring surrounding context. _Avoid_: Blocking modal form, capture dialog
+**Question dock**: An in-place interactive question surface anchored above or in place of the composer for answering subagent onboarding, clarification, verification, or teaching questions without obscuring surrounding context. _Avoid_: Blocking modal form, capture dialog
 
 **Subagent run**: One execution of a task assigned to a defined subagent, inheriting that subagent's configured default model. _Avoid_: Subagent definition, individual model choice
 

@@ -52,13 +52,13 @@ pub fn rows_card(k: &Kit, key: &str, rows: impl IntoIterator<Item = El>) -> El {
         let separator = (index > 0).then(|| {
             rune::el()
                 .h(0.5)
-                .mx(ROW_PAD)
+                .mx(SETTINGS_ROW_PAD)
                 .fill(k.c.border_base)
                 .a11y_hidden()
         });
         separator
             .into_iter()
-            .chain(std::iter::once(item.px(ROW_PAD)))
+            .chain(std::iter::once(item.px(SETTINGS_ROW_PAD)))
     });
     col()
         .key(key)

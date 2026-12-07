@@ -325,7 +325,7 @@ fn composer(
         if missing {
             controls = controls.child(ghost(
                 "Agents settings",
-                |s| s.select_settings(SettingsSection::Providers),
+                |s| s.select_settings(SettingsSection::Agents),
                 k,
             ));
         }

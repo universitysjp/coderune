@@ -52,7 +52,7 @@ pub(super) fn skills(s: &CoderuneApp, k: &Kit) -> El {
                     "Installed folders live here, separate from every project and agent directory."
                         .to_string(),
                 ),
-                secondary("Open folder", move |s| s.open_settings_folder(&folder), k)
+                secondary("Open folder", move |s| s.open_folder(folder.clone()), k)
                     .key("open-skill-folder"),
             )
             .key("skill-library-folder"),

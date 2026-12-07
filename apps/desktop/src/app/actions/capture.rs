@@ -61,6 +61,10 @@ impl CoderuneApp {
         ]
     }
 
+    pub(crate) fn has_captures(&self, project_id: &str) -> bool {
+        self.projects_with_captures.contains(project_id)
+    }
+
     pub(crate) fn context_done(&self, project_id: &str) -> (u8, u8) {
         let items = self.context_items(project_id);
         let done = items.iter().filter(|item| item.done).count() as u8;

@@ -225,11 +225,9 @@ fn overview_rows(project: &Project, k: &Kit) -> Vec<El> {
 }
 
 fn context_rows(s: &CoderuneApp, project_id: &str, done: u8, total: u8, k: &Kit) -> Vec<El> {
-    let items = s.context_items(project_id);
-    let captured = items
-        .iter()
-        .any(|item| item.label == "First capture" && item.done);
-    let mut rows: Vec<El> = items
+    let captured = s.has_captures(project_id);
+    let mut rows: Vec<El> = s
+        .context_items(project_id)
         .into_iter()
         .map(|item| {
             ui::settings_row(

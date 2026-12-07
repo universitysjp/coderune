@@ -15,7 +15,7 @@ impl CoderuneApp {
         self.font_menu = None;
         self.confirm_delete_all = false;
         self.confirm_delete_chat = None;
-        if section == SettingsSection::Providers
+        if section == SettingsSection::Agents
             && matches!(self.agent_detection.check, Check::NotChecked)
         {
             self.agent_detection.refresh();
@@ -37,6 +37,14 @@ impl CoderuneApp {
     pub(crate) fn set_navigation_mode(&mut self, mode: NavigationMode) {
         if self.navigation_mode() != mode {
             self.update_preferences(|preferences| preferences.navigation = mode);
+        }
+    }
+
+    pub(crate) fn toggle_settings(&mut self) {
+        if self.settings.is_some() {
+            self.close_settings();
+        } else {
+            self.select_settings(SettingsSection::Preferences);
         }
     }
 

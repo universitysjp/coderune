@@ -76,7 +76,7 @@ pub fn field(label: &str, hint: Option<&str>, control: El) -> El {
 /// Horizontal pill tab strip aligned with `.or`'s extensions/settings sub-tabs.
 pub fn pill_tabs(key: &str, tabs: impl IntoIterator<Item = El>) -> El {
     row()
-        .key(key.to_owned())
+        .key(key)
         .role("tablist")
         .focus_group()
         .items_center()
@@ -98,23 +98,24 @@ pub fn pill_tab<S: 'static>(
         theme::muted()
     };
     let mut tab = row()
-        .key(key.to_owned())
+        .key(key)
         .role("tab")
         .label(label)
         .focusable(true)
         .focus_selected(selected)
+        .focus_ring(2.0, -2.0, theme::kit().c.border_focus)
         .h(theme::PANE_ROW)
         .px(10.0)
         .gap(6.0)
         .center_y()
         .radius(theme::PANE_RADIUS)
         .fill(if selected {
-            theme::rail_selected()
+            theme::accent_soft()
         } else {
             rune::Color::TRANSPARENT
         })
         .hover(if selected {
-            theme::rail_selected()
+            theme::accent_soft()
         } else {
             theme::rail_hover()
         })
